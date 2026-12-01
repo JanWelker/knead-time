@@ -129,8 +129,8 @@
 					{@render icon(danger)}{t.warnings[STAMP[w]]}
 				</span>
 				<span class="min-w-48 flex-1">
-					<span class="sr-only"
-						>{danger ? t.warnings.severity_danger : t.warnings.severity_info}:
+					<span class="sr-only">
+						{danger ? t.warnings.severity_danger : t.warnings.severity_info}:
 					</span>{t.warnings[COPY[w]]}
 				</span>
 				{#if fix && onfix}
@@ -153,8 +153,8 @@
 			<li class="notice flex items-start gap-2 {danger ? 'notice-danger' : 'notice-info'}">
 				<span class="mt-0.5 flex shrink-0">{@render icon(danger)}</span>
 				<span>
-					<span class="sr-only"
-						>{danger ? t.warnings.severity_danger : t.warnings.severity_info}:
+					<span class="sr-only">
+						{danger ? t.warnings.severity_danger : t.warnings.severity_info}:
 					</span>{t.warnings[COPY[w]]}
 				</span>
 			</li>

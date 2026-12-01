@@ -376,8 +376,10 @@
 				)
 					? ''
 					: 'max-sm:hidden'}"
-				style="left:{axis(stop)}%">{formatWindow(stop)}</span
+				style="left:{axis(stop)}%"
 			>
+				{formatWindow(stop)}
+			</span>
 		{/each}
 	</div>
 

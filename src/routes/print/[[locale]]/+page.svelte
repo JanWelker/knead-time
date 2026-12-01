@@ -312,27 +312,26 @@
 						<th scope="row">{t.form.pizzaCount}</th>
 						<td>{inputs.pizzaCount} × {formatBallWeightGrams(inputs.ballWeight, locale)}</td>
 					</tr>
-					<tr
-						><th scope="row">{t.form.hydration}</th><td
-							>{formatPercent(inputs.hydration, locale)}</td
-						></tr
-					>
-					<tr
-						><th scope="row">{t.form.salt}</th><td>{formatPercent(inputs.saltPercent, locale)}</td
-						></tr
-					>
+					<tr>
+						<th scope="row">{t.form.hydration}</th><td>
+							{formatPercent(inputs.hydration, locale)}
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">{t.form.salt}</th><td>{formatPercent(inputs.saltPercent, locale)}</td>
+					</tr>
 					<tr><th scope="row">{t.form.yeastType}</th><td>{yeastTypeLabel}</td></tr>
-					<tr
-						><th scope="row">{t.form.roomTemp}</th><td
-							>{formatTemperature(inputs.roomTempC, locale)}</td
-						></tr
-					>
+					<tr>
+						<th scope="row">{t.form.roomTemp}</th><td>
+							{formatTemperature(inputs.roomTempC, locale)}
+						</td>
+					</tr>
 					{#if schedule.mode === 'cold'}
-						<tr
-							><th scope="row">{t.form.fridgeTemp}</th><td
-								>{formatTemperature(inputs.fridgeTempC, locale)}</td
-							></tr
-						>
+						<tr>
+							<th scope="row">{t.form.fridgeTemp}</th><td>
+								{formatTemperature(inputs.fridgeTempC, locale)}
+							</td>
+						</tr>
 					{/if}
 					{#if preFermentLabel}
 						<tr><th scope="row">{t.form.preFerment}</th><td>{preFermentLabel}</td></tr>
@@ -354,9 +353,9 @@
 							<tbody>
 								{#each section.rows as row (row.label)}
 									<tr>
-										<th scope="row"
-											>{row.label}{#if row.hint}&nbsp;({row.hint}){/if}</th
-										>
+										<th scope="row">
+											{row.label}{#if row.hint}&nbsp;({row.hint}){/if}
+										</th>
 										<td>{row.amount}</td>
 									</tr>
 								{/each}
