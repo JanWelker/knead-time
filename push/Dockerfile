@@ -2,7 +2,7 @@
 # The runtime is distroless: Debian 13's libc, no shell, no package manager.
 # Python is uv's standalone build of the minor in .python-version, copied in
 # whole, so the image runs the interpreter CI tests on. See README.md, Tooling.
-FROM ghcr.io/astral-sh/uv:trixie-slim@sha256:22ab853e1beb3e25bf26e860932b0d224f0c277eda907fa6c690a22b8a1092b2 AS build
+FROM ghcr.io/astral-sh/uv:trixie-slim@sha256:1c5124a3f7e5ed7726c64bf64e498ce8ae070d73e8c26f4867eed4449882739b AS build
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_INSTALL_DIR=/python UV_PYTHON_PREFERENCE=only-managed
 WORKDIR /app
 COPY .python-version ./
