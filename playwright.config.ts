@@ -54,13 +54,13 @@ export default defineConfig({
 	],
 	webServer: [
 		{
-			command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+			command: `npm run build && npm run preview -- --port ${PORT} --strictPort --bypass-lock`,
 			port: PORT,
 			reuseExistingServer: !process.env.CI,
 			timeout: 120_000
 		},
 		{
-			command: `npm run build && npm run preview -- --port ${BASE_PORT} --strictPort`,
+			command: `npm run build && npm run preview -- --port ${BASE_PORT} --strictPort --bypass-lock`,
 			env: { BASE_PATH, KIT_OUT_DIR: '.svelte-kit-base', BUILD_DIR: 'build-base' },
 			port: BASE_PORT,
 			reuseExistingServer: !process.env.CI,
