@@ -53,12 +53,12 @@
 	{#each flourPresetGroups() as group (group.band)}
 		<optgroup label={t.form[`flour_band_${group.band}`]}>
 			{#each group.presets as preset (preset.id)}
-				<option value={preset.id}
-					>{interpolate(preset.avpn ? t.form.flour_option_avpn : t.form.flour_option, {
+				<option value={preset.id}>
+					{interpolate(preset.avpn ? t.form.flour_option_avpn : t.form.flour_option, {
 						name: t.form[`flour_${preset.id}`],
 						w: preset.w
-					})}</option
-				>
+					})}
+				</option>
 			{/each}
 		</optgroup>
 	{/each}

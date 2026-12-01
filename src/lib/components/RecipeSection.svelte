@@ -52,13 +52,17 @@
 						href={sourceHref}
 						target="_blank"
 						rel="external noopener noreferrer"
-						class="link-quiet">{contribute.md}</a
-					>{contribute.between}<a
+						class="link-quiet"
+					>
+						{contribute.md}
+					</a>{contribute.between}<a
 						href="https://github.com/JanWelker/knead-time/pulls"
 						target="_blank"
 						rel="noopener noreferrer"
-						class="link-quiet">{contribute.pr}</a
-					>{contribute.after}
+						class="link-quiet"
+					>
+						{contribute.pr}
+					</a>{contribute.after}
 				</p>
 			{/if}
 		{/if}
