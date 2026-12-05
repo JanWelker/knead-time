@@ -63,7 +63,8 @@ The image is built by `push-image.yml` on every push to `main` that touches
 
 The runtime stage is `gcr.io/distroless/cc-debian13`: no shell and no package
 manager, so there is nothing in it to patch but libc. The build stage installs uv's
-standalone Python for the minor in `.python-version` into `/python` and copies it in
-with the venv, so the image runs the interpreter CI tests on; the import check fails
-the build when a compiled wheel does not load. Debug with `python -c`, the only thing
+standalone Python for the minor in `.python-version` into `/python`, strips pip,
+Tcl/Tk and the build headers from it, and copies it in with the venv, so the image
+runs the interpreter CI tests on; the import check fails the build when a compiled
+wheel does not load or the strip took a module the service needs. Debug with `python -c`, the only thing
 there is to exec.

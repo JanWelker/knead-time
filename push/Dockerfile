@@ -13,14 +13,24 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY kneadtime_push ./kneadtime_push
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
+# The service runs the interpreter and the stdlib, nothing that installs or
+# draws: drop pip, ensurepip's bundled wheel, Tcl/Tk with IDLE and turtle, and
+# the headers, config scripts and terminfo that only a build would read.
+RUN cd /python/cpython-*.*.*-*/ \
+ && rm -rf bin/idle* bin/pip* bin/*-config include share BUILD lib/pkgconfig \
+      lib/libtcl* lib/tcl* lib/tk* lib/itcl* lib/thread* \
+      lib/python3.*/config-* lib/python3.*/site-packages/pip* \
+      lib/python3.*/ensurepip lib/python3.*/idlelib lib/python3.*/tkinter \
+      lib/python3.*/turtledemo lib/python3.*/turtle.py lib/python3.*/lib-dynload/_tkinter.*
 
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2
 # The venv's interpreter links into /python, the same path in both stages.
 COPY --from=build /python /python
 COPY --from=build /app/.venv /app/.venv
 ENV PATH=/app/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-# Fails the build when a compiled wheel does not load under this interpreter.
-RUN ["python", "-c", "import kneadtime_push.app, psycopg, psycopg_binary, cryptography.hazmat.bindings._rust, uvicorn"]
+# Fails the build when a compiled wheel does not load under this interpreter,
+# or when the trim above took a module the service imports.
+RUN ["python", "-c", "import kneadtime_push.app, psycopg, psycopg_binary, cryptography.hazmat.bindings._rust, uvicorn, ssl"]
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["python", "-m", "uvicorn", "--factory", "kneadtime_push.app:main", "--host", "0.0.0.0", "--port", "8080"]
