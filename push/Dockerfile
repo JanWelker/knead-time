@@ -23,7 +23,7 @@ RUN cd /python/cpython-*.*.*-*/ \
       lib/python3.*/ensurepip lib/python3.*/idlelib lib/python3.*/tkinter \
       lib/python3.*/turtledemo lib/python3.*/turtle.py lib/python3.*/lib-dynload/_tkinter.*
 
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea
 # The venv's interpreter links into /python, the same path in both stages.
 COPY --from=build /python /python
 COPY --from=build /app/.venv /app/.venv
