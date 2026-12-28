@@ -49,7 +49,7 @@ Built with SvelteKit 2 on Svelte 5, TypeScript and Tailwind v4. Fully client-sid
 | [Deployment and CI](docs/deployment.md)              | How a commit reaches production, PR previews, the required checks                    |
 | [Contributing recipes](docs/contributing-recipes.md) | Adding a community recipe or a 50 Top Pizza row                                      |
 
-The full design rationale, every constraint the code is built around and why, lives in [`CLAUDE.md`](CLAUDE.md).
+See [AGENTS.md](AGENTS.md) for project rules and the [implementation notes](docs/implementation.md) for design decisions.
 
 ## Contributing
 

@@ -36,7 +36,7 @@ const MAX_CLAMP_DEDUCT = 20;
 // can't pin the score to 0 by itself. Salt and ball weight are the AVPN
 // disciplinare's (2024, issue #422); hydration and the temperatures describe
 // contemporary Neapolitan practice and differ from it on purpose. The defaults
-// from CLAUDE.md (280 g / 70 % / 3 % salt / 22 °C / 4 °C) all sit inside their
+// from docs/implementation.md (280 g / 70 % / 3 % salt / 22 °C / 4 °C) all sit inside their
 // band — 280 g on the ball band's top edge — so a defaults-only recipe scores
 // 100.
 const HYDRATION_LOW = 60;

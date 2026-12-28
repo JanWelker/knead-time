@@ -515,7 +515,7 @@ describe('computeIngredients — oil & sugar', () => {
 
 // The carrier × pre-ferment matrix at the ingredient level. The full schedule
 // matrix (schedule.test.ts) covers the same invariant through computeSchedule;
-// this is the row CLAUDE.md's "new yeast carrier → new row in each matrix"
+// this is the row AGENTS.md's "new yeast carrier → new row in each matrix"
 // points at for the file that owns computeIngredients — until it existed,
 // `active-dry` appeared nowhere in this suite.
 describe('computeIngredients — carrier × pre-ferment mass balance', () => {

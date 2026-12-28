@@ -1,6 +1,6 @@
 import type { Messages } from './i18n/messages';
 
-// The "Get nerdy" panel, as data. CLAUDE.md calls that panel a contract with
+// The "Get nerdy" panel, as data. docs/implementation.md calls that panel a contract with
 // the user: every calculation in src/lib/dough/ (plus quality.ts's star
 // rating) has to be represented there, and the copy has to match the code.
 //

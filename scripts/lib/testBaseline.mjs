@@ -107,7 +107,7 @@ export function compare(baseline, actual) {
 	for (const [kind, min] of Object.entries(actual.coverage.thresholds)) {
 		if (min !== 100) {
 			problems.push(
-				`Coverage threshold for ${kind} is ${min}, not 100. CLAUDE.md commits to 100 % across ` +
+				`Coverage threshold for ${kind} is ${min}, not 100. AGENTS.md commits to 100 % across ` +
 					`src/lib/ — delete the unreachable branch instead of relaxing the gate.`
 			);
 		}
@@ -121,7 +121,7 @@ export function compare(baseline, actual) {
 				`vitest coverage.${list} changed from ${JSON.stringify(recorded)} to ` +
 					`${JSON.stringify(current)}. The lists decide which files the 100 % gate applies ` +
 					`to, so excluding a file relaxes the gate without touching a threshold. If the ` +
-					`change is right (CLAUDE.md, Testing: only tests, .svelte runtime modules, pure ` +
+					`change is right (AGENTS.md, Testing: only tests, .svelte runtime modules, pure ` +
 					`types, fixtures and the message catalogue are excluded), record it with ` +
 					`\`npm run test:baseline -- --write\`.`
 			);

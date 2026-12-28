@@ -1002,7 +1002,7 @@ describe('computeSchedule — startAt is a hard floor (issue #78)', () => {
 	});
 
 	it('keeps the exception at 75–85 min with autolyse on: the rest is a fixed step too', () => {
-		// CLAUDE.md documented the exception as "prep + mix + divide, 45–55 min",
+		// docs/implementation.md documented the exception as "prep + mix + divide, 45–55 min",
 		// but autolyse is the default and adds its 30 min rest to the fixed frame
 		// — and the two exception tests above use the fixture, which opts autolyse
 		// off, so the default shape was never pinned. A 60 min window is 15 min
@@ -1061,7 +1061,7 @@ describe('computeSchedule — startAt is a hard floor (issue #78)', () => {
 	});
 });
 
-// The full invariant matrix CLAUDE.md promises: {fresh, instant, active-dry,
+// The full invariant matrix AGENTS.md promises: {fresh, instant, active-dry,
 // sourdough} × {none, biga, poolish, biga+poolish} × {room, cold} × {spiral,
 // stand, hand} × {room, cold} ball proof. Every combination must keep the
 // mass-balance invariant (each pctSum branch) and solve a finite, positive
