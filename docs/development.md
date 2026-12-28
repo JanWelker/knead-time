@@ -1,6 +1,6 @@
 # Development guide
 
-Everything a contributor hits in the first hour. The deeper rationale behind each constraint, and why the code is shaped the way it is, lives in [`CLAUDE.md`](../CLAUDE.md).
+Everything a contributor hits in the first hour. See [AGENTS.md](../AGENTS.md) for project rules and the [implementation notes](implementation.md) for the rationale behind each feature.
 
 ## Requirements
 
@@ -131,7 +131,7 @@ playwright.config.ts      ← Playwright (builds and serves the real static outp
 2. Add its **endonym** to the list in `src/lib/components/MastheadMenu.svelte` — the language is named in itself, not translated.
 3. Pin its number and date punctuation in `src/lib/format.test.ts`: `formatDateTime` has one literal per locale, and the weights have per-locale expectations. Read what `Intl` produces and decide whether the repunctuation rules in `format.ts` need a case.
 4. If the script needs glyphs outside Latin and Latin Extended, add the Fontsource subset to the `@font-face` rules in `src/app.css`; the two shipped subsets are all the current five need.
-5. Update the language count in `README.md` and the locale list in `CLAUDE.md`.
+5. Update the language count in `README.md` and the locale list in `AGENTS.md`.
 
 ### Adding a schedule warning
 

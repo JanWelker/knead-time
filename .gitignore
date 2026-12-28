@@ -23,7 +23,7 @@ playwright-report/
 blob-report/
 .playwright/
 
-# Claude Code: per-machine settings, worktrees and locks — nothing in it is tracked
+# Per-machine settings, worktrees and locks
 .claude/
 
 # Python (push/)

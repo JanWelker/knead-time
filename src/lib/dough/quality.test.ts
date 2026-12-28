@@ -675,7 +675,7 @@ describe('recipeFitScore — the deduction table', () => {
 		expect(recipeFitScore({ ...s, yeastPercent: 0.01 }, i).score).toBe(92);
 	});
 
-	// The promise CLAUDE.md makes about the rates: generous enough that one
+	// The promise docs/implementation.md makes about the rates: generous enough that one
 	// moderate deviation still reads as five stars, and only stacked problems
 	// fall below four.
 	it('keeps a single moderate deviation at five stars', () => {

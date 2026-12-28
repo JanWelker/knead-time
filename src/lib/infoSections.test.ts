@@ -24,7 +24,7 @@ import { defaultInputs, findStep } from './dough/testFixtures';
 
 // The panel is a contract: every calculation the app performs has to be
 // represented there, in all five locales, and the copy has to match the code.
-// Before this the contract lived only in CLAUDE.md and in whoever remembered
+// Before this the contract lived only in docs/implementation.md and in whoever remembered
 // to read it — the markup and the message bundle could disagree in either
 // direction with a green suite. These two tests are that contract, checked.
 describe('the "Get nerdy" panel and the message bundle agree', () => {

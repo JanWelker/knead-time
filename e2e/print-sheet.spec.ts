@@ -61,7 +61,7 @@ async function pageCount(page: Page, format: 'A4' | 'Letter') {
 // column, and gave every label room to wrap; biga + poolish ran a third of a
 // page over on Letter. It was never caught because nothing had ever paginated
 // the route: every print spec read the DOM, where a page break does not exist.
-// CLAUDE.md promises one page for exactly these eight shapes.
+// docs/implementation.md promises one page for exactly these eight shapes.
 for (const shape of SHAPES) {
 	test(`the ${shape.name} recipe prints on one page, A4 and Letter alike`, async ({ page }) => {
 		await openPrintSheet(page, `/print/en?${BASE}&${shape.query}`);

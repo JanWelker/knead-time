@@ -29,7 +29,7 @@ export default defineConfig({
 				'src/lib/i18n/messages.ts'
 			],
 			reporter: ['text', 'json-summary', 'html', 'lcov'],
-			// CLAUDE.md commits to 100 % lines/functions/branches/statements across
+			// AGENTS.md commits to 100 % lines/functions/branches/statements across
 			// every instrumented file. If a future change can't keep this, delete
 			// the unreachable branch (preferred) — don't relax the threshold.
 			thresholds: {
