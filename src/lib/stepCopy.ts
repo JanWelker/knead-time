@@ -1,6 +1,6 @@
 import { flourPresetForW } from './dough/flour';
 import type { ComputedSchedule, ScheduleStep, ScheduleStepKind, YeastType } from './dough/types';
-import { formatBallWeight, formatGrams } from './format';
+import { formatBallWeight, formatGrams, formatYeastGrams } from './format';
 import { interpolate } from './i18n/interpolate';
 import type { Locale, Messages } from './i18n/messages';
 
@@ -125,7 +125,10 @@ export function stepIngredients(
 ): StepIngredient[] {
 	const { ingredients } = schedule;
 	const i = msgs.ingredients;
-	const yeastName = yeastIngredientName(schedule.yeastType, msgs);
+	const yeastRow = (grams: number): StepIngredient => ({
+		amount: formatYeastGrams(grams, schedule.yeastType, locale),
+		name: yeastIngredientName(schedule.yeastType, msgs)
+	});
 
 	// Oil/sugar are weighed for the main dough; they never enter the pre-ferment.
 	const extras: StepIngredient[] = [];
@@ -143,7 +146,7 @@ export function stepIngredients(
 				{ amount: formatGrams(pf.flour, locale), name: i.flour },
 				{ amount: formatGrams(pf.water, locale), name: i.water },
 				// The pre-ferment carries the recipe's yeast — whichever type it is.
-				{ amount: formatGrams(pf.yeast, locale), name: yeastName }
+				yeastRow(pf.yeast)
 			];
 		}
 		case 'prep': {
@@ -158,12 +161,7 @@ export function stepIngredients(
 			// With a pre-ferment the yeast is already in the pre-dough, and oil/sugar
 			// are weighed at the mix step — so day-two prep only weighs the basics.
 			if (schedule.preFerments.length > 0) return [...flourWater, salt];
-			return [
-				...flourWater,
-				salt,
-				{ amount: formatGrams(ingredients.yeast, locale), name: yeastName },
-				...extras
-			];
+			return [...flourWater, salt, yeastRow(ingredients.yeast), ...extras];
 		}
 		case 'mix':
 			// Autolyse held back the salt and yeast (and any oil/sugar) — they're
@@ -171,7 +169,7 @@ export function stepIngredients(
 			if (hasAutolyse(schedule)) {
 				return [
 					{ amount: formatGrams(ingredients.salt, locale), name: i.salt },
-					{ amount: formatGrams(ingredients.yeast, locale), name: yeastName },
+					yeastRow(ingredients.yeast),
 					...extras
 				];
 			}

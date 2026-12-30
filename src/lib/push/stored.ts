@@ -15,3 +15,9 @@ export const REMINDERS_STORAGE_KEY = pref.key;
 export const loadRemindersFingerprint = pref.load;
 export const saveRemindersFingerprint = pref.save;
 export const clearRemindersFingerprint = pref.clear;
+
+// The v8 and v9 additions (nf, sm) are omitted when off. A re-share of an
+// unchanged v7 or v8 plan therefore differs only in the leading stamp.
+export function sameReminderRecipe(stored: string, current: string): boolean {
+	return stored === current || stored.replace(/^v=[78]&/, 'v=9&') === current;
+}

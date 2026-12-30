@@ -1061,12 +1061,83 @@ describe('computeSchedule — startAt is a hard floor (issue #78)', () => {
 	});
 });
 
+describe('salt adjustment keeps the bake time fixed', () => {
+	// 9 h 15 min minus prep, autolyse, spiral mix and division = 8 h at 22 °C.
+	const direct = defaultInputs({
+		startAt: new Date('2026-05-12T09:45:00Z'),
+		autolyse: true,
+		saltAdjustment: true
+	});
+
+	it.each([
+		{ salt: 2, percent: 0.18823529411764706, grams: 1.8365673681 },
+		{ salt: 2.5, percent: 0.19411764705882353, grams: 1.8884120172 },
+		{ salt: 3, percent: 0.2, grams: 1.9399538106 },
+		{ salt: 3.5, percent: 0.20588235294117646, grams: 1.9911953945 }
+	])('six 280 g balls at $salt% salt use $grams g fresh yeast', ({ salt, percent, grams }) => {
+		const inputs = { ...direct, saltPercent: salt };
+		const original = computeSchedule({ ...inputs, saltAdjustment: false });
+		const trial = computeSchedule(inputs);
+		expect(original.yeastPercent).toBe(0.2);
+		expect(trial.yeastPercent).toBeCloseTo(percent, 12);
+		expect(trial.ingredients.yeast).toBeCloseTo(grams, 9);
+		expect(trial.saltAdjustment?.saltPercent).toBe(salt);
+		expect(trial.steps).toEqual(original.steps);
+	});
+
+	it.each([50, 65, 70, 90])('3%% salt preserves every weight at %i%% hydration', (hydration) => {
+		const inputs = { ...direct, hydration };
+		const trial = computeSchedule(inputs);
+		expect(trial.saltAdjustment?.factor).toBe(1);
+		expect(trial.ingredients).toEqual(
+			computeSchedule({ ...inputs, saltAdjustment: false }).ingredients
+		);
+	});
+
+	it.each([
+		{ salt: 0, edge: 2 },
+		{ salt: 1.99, edge: 2 },
+		{ salt: 3.51, edge: 3.5 },
+		{ salt: 5, edge: 3.5 }
+	])('at $salt% only the yeast estimate stops at $edge%', ({ salt, edge }) => {
+		const trial = computeSchedule({ ...direct, saltPercent: salt });
+		expect(trial.yeastPercent).toBe(computeSchedule({ ...direct, saltPercent: edge }).yeastPercent);
+		expect(trial.saltAdjustment?.saltPercent).toBe(edge);
+		expect(trial.ingredients.salt / trial.ingredients.flour).toBeCloseTo(salt / 100, 12);
+	});
+
+	it('adjusts a 24-hour no-fridge dough using its entire room-temperature ferment', () => {
+		// The usual 16-hour switch does not apply when the dough stays on the counter.
+		const inputs = {
+			...direct,
+			startAt: new Date('2026-05-11T19:00:00Z'),
+			noFridge: true,
+			saltPercent: 2
+		};
+		const trial = computeSchedule(inputs);
+		expect(trial.mode).toBe('room');
+		expect(trial.yeastPercent).toBeCloseTo((1.6 / 22.75) * (80 / 85), 12);
+		expect(trial.steps).toEqual(computeSchedule({ ...inputs, saltAdjustment: false }).steps);
+	});
+
+	it.each([
+		{ oilPercent: 0.1 },
+		{ sugarPercent: 0.1 },
+		{ startAt: new Date('2026-05-12T16:01:00Z') },
+		{ startAt: direct.readyBy },
+		{ startAt: new Date('2026-05-12T03:00:00Z') }
+	])('leaves an excluded recipe unchanged: %o', (overrides) => {
+		const inputs = { ...direct, saltPercent: 2, ...overrides };
+		expect(computeSchedule(inputs)).toEqual(computeSchedule({ ...inputs, saltAdjustment: false }));
+	});
+});
+
 // The full invariant matrix AGENTS.md promises: {fresh, instant, active-dry,
 // sourdough} × {none, biga, poolish, biga+poolish} × {room, cold} × {spiral,
-// stand, hand} × {room, cold} ball proof. Every combination must keep the
-// mass-balance invariant (each pctSum branch) and solve a finite, positive
-// yeast percent. Sourdough × pre-ferments is not a valid recipe — the matrix
-// asserts the documented drop behaviour for those cells instead of skipping.
+// stand, hand} × {room, cold} ball proof × {standard, salt-adjusted}.
+// Every combination must keep the mass-balance invariant (each pctSum branch)
+// and solve a finite, positive yeast percent. For sourdough × pre-ferments
+// the matrix checks that the schedule drops the pre-ferments.
 describe('computeSchedule — invariant matrix (mass balance × yeast solve)', () => {
 	const yeastTypes = ['fresh', 'instant', 'active-dry', 'sourdough'] as const;
 	const prefermentShapes = [
@@ -1101,23 +1172,29 @@ describe('computeSchedule — invariant matrix (mass balance × yeast solve)', (
 			readyBy: new Date('2026-05-12T19:00:00Z')
 		}
 	];
-	const cells = ['spiral', 'stand', 'hand'].flatMap((mixingMethod) =>
-		(['room', 'cold'] as const).map((ballProof) => ({
-			mixingMethod: mixingMethod as DoughInputs['mixingMethod'],
-			ballProof
-		}))
+	const cells = (['spiral', 'stand', 'hand'] as const).flatMap((mixingMethod) =>
+		(['room', 'cold'] as const).flatMap((ballProof) => [
+			{ mixingMethod, ballProof, saltAdjustment: false, saltPercent: 3 },
+			{ mixingMethod, ballProof, saltAdjustment: true, saltPercent: 2 }
+		])
 	);
 
 	describe.each(yeastTypes)('%s', (yeastType) => {
 		describe.each(prefermentShapes)('pre-ferment: $label', ({ preFerments }) => {
 			describe.each(windows)('$mode mode', ({ mode, startAt, readyBy }) => {
 				it.each(cells)(
-					'$mixingMethod mixing, $ballProof ball proof',
-					({ mixingMethod, ballProof }) => {
-						const r = computeSchedule(
-							baseInputs({ startAt, readyBy, yeastType, preFerments, mixingMethod, ballProof })
-						);
+					'$mixingMethod mixing, $ballProof ball proof, adjust for salt: $saltAdjustment',
+					(cell) => {
+						const inputs = baseInputs({ startAt, readyBy, yeastType, preFerments, ...cell });
+						const r = computeSchedule(inputs);
 						expect(r.mode).toBe(mode);
+						if (cell.saltAdjustment) {
+							const base = computeSchedule({ ...inputs, saltAdjustment: false });
+							const applies = mode === 'room' && !preFerments.length && yeastType !== 'sourdough';
+							expect(r.saltAdjustment !== null).toBe(applies);
+							expect(r.yeastPercent / base.yeastPercent).toBeCloseTo(applies ? 16 / 17 : 1, 12);
+							expect(r.steps).toEqual(base.steps);
+						}
 
 						// Solve sanity: a feasible window always yields a finite,
 						// positive yeast percent.
@@ -1145,7 +1222,8 @@ describe('computeSchedule — invariant matrix (mass balance × yeast solve)', (
 
 						// pctSum branch: fresh-style carriers add their own mass,
 						// sourdough starter is flour + water from the existing budget.
-						const pctSum = 100 + 70 + 3 + (yeastType === 'sourdough' ? 0 : r.yeastPercent);
+						const pctSum =
+							100 + 70 + cell.saltPercent + (yeastType === 'sourdough' ? 0 : r.yeastPercent);
 						const flourTotal = (ing.totalDough * 100) / pctSum;
 						if (yeastType === 'sourdough') {
 							// starterHydration is 100 → the starter is half flour.

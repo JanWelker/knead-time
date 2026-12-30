@@ -1,6 +1,18 @@
 # Feature tour
 
-What Knead Time does, by feature and by the version that brought it. The major version tracks the share-link schema, so a link stamped `v=8` was written by an 8.x app; every older link still reproduces its recipe, gram for gram.
+What Knead Time does, by feature and by the version that brought it. The major version tracks the share-link schema, so a link stamped `v=9` was written by a 9.x app; every older link still reproduces its recipe, gram for gram.
+
+## Adjust yeast for salt (v9)
+
+In **Edit recipe → All options → Dough**, check **Adjust yeast for salt (experimental)** under the salt field. Less salt can speed up the rise, so the calculator suggests less yeast below 3 % salt and more above it. At 3 % the dose stays the same. Every step keeps its time.
+
+Use fresh, instant or active dry yeast, with no biga, poolish, oil or sugar. Allow at least 3 hours from start to bake, all at room temperature. For windows of 16 hours or more, select **Keep it out of the fridge (AVPN)**. If the recipe no longer meets these conditions, the adjustment pauses and resumes when it qualifies again.
+
+Outside 2–3.5 % salt, the yeast estimate uses the nearest limit. The ingredient list keeps your chosen salt percentage, and the star rating still judges it against the AVPN range of 2.2–3.75 %.
+
+The adjustment is **off by default**. Saved recipes and links carry `sm=1` only when you turn it on, even if it later pauses. Unversioned links and versions 1–8 keep the original calculation. With or without the adjustment, Knead Time now shows fresh and dry yeast amounts under 10 g to the nearest 0.01 g, including on the print sheet, in calendar events and in step reminders.
+
+See [the formula and a six-pizza example](dough-math.md#experimental-salt-adjustment).
 
 ## Reset this device, keeping the recipe book (v8.6)
 

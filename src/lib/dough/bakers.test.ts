@@ -519,6 +519,18 @@ describe('computeIngredients — oil & sugar', () => {
 // points at for the file that owns computeIngredients — until it existed,
 // `active-dry` appeared nowhere in this suite.
 describe('computeIngredients — carrier × pre-ferment mass balance', () => {
+	// The adjusted dose arrives as a finished baker's percentage. Applying it
+	// again here, or only scaling yeast grams, would break mass balance.
+	it.each([
+		{ yeastType: 'fresh', yeastPercent: 0.18823529411764706 },
+		{ yeastType: 'instant', yeastPercent: 0.06274509803921569 },
+		{ yeastType: 'active-dry', yeastPercent: 0.07529411764705883 }
+	] as const)('weighs a salt-adjusted $yeastType dose once', ({ yeastType, yeastPercent }) => {
+		const r = computeIngredients({ ...baseArgs, saltPercent: 2, yeastType, yeastPercent });
+		expect(r.yeast).toBeCloseTo((1120 * yeastPercent) / (172 + yeastPercent), 12);
+		expect(r.flour + r.water + r.salt + r.yeast).toBeCloseTo(1120, 9);
+	});
+
 	const carriers = [
 		{ yeastType: 'fresh', yeastPercent: 0.2 },
 		{ yeastType: 'instant', yeastPercent: 0.2 / 3 },

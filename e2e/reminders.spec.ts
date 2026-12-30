@@ -202,6 +202,49 @@ test('editing the plan flags the reminders as stale until they are updated', asy
 	]);
 });
 
+for (const version of [7, 8]) {
+	test(`v${version} reminders warn about a new yeast dose only after opting in`, async ({
+		page
+	}) => {
+		// Comparing the whole query made a version bump alone look like an edit.
+		// Keep v8's no-fridge choice in its original position in the fingerprint.
+		const seen = await fakeService(page);
+		const previous =
+			`v=${version}&r=2026-09-05T19%3A00%3A00.000Z&sa=2026-09-05T09%3A45%3A00.000Z&n=6&b=280&h=70&s=2&y=f&t=22&ft=4` +
+			(version === 8 ? '&nf=1' : '');
+		await openRecipe(page, previous);
+		await expect
+			.poll(() => new URL(page.url()).search.slice(1))
+			.toBe(previous.replace(`v=${version}`, 'v=9'));
+		// Restore the old subscription before the dialog reads it on open.
+		await page.evaluate(async (query) => {
+			const registration = await navigator.serviceWorker.ready;
+			await registration.pushManager.subscribe({ userVisibleOnly: true });
+			localStorage.setItem('kneadtime:reminders', query);
+		}, previous);
+		const dialog = await openDialog(page);
+		await expect(dialog.getByRole('button', { name: 'Update reminders' })).toBeVisible();
+		await dialog.getByRole('button', { name: 'Close' }).click();
+		const notice = page.getByText(
+			'The reminders on this device are for an earlier version of this plan.'
+		);
+		await expect(notice).toHaveCount(0);
+
+		const form = await openAdjust(page);
+		await form.getByRole('checkbox', { name: /Adjust yeast for salt/ }).check();
+		await page.keyboard.press('Escape');
+		await expect(notice).toBeVisible();
+		expect(seen).toEqual([]);
+		await page.getByRole('button', { name: 'Update reminders' }).click();
+		await dialog.getByRole('button', { name: 'Update reminders' }).click();
+		await expect(status(page)).toContainText('Reminders set');
+		await expect(notice).toHaveCount(0);
+		expect(seen.map((request) => request.method)).toEqual(['PUT']);
+		const put = seen[0].body as { reminders: { uid: string; body: string }[] };
+		expect(put.reminders.find((r) => r.uid === 'mix')?.body).toContain('1.84 g Fresh yeast');
+	});
+}
+
 test('turning reminders off forgets the device on the service and in the browser', async ({
 	page
 }) => {

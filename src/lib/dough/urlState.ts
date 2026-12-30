@@ -18,9 +18,11 @@ export type SerializableInputs = DoughInputs;
 // (rename/remove a field, change a unit, change defaults that links should
 // preserve). Keep decode() understanding every published key shape so links
 // shared before the change still resolve to a working recipe.
-const CURRENT_VERSION = 8;
+const CURRENT_VERSION = 9;
 const VERSION_KEY = 'v';
 
+// v=9 adds 'sm=1' for the salt-based yeast adjustment. Earlier versions could
+// never opt in, so even an explicit 'sm' on an older link must be ignored.
 // v=8 adds 'nf' (no fridge): 'nf=1' keeps the whole ferment on the counter,
 // whatever the window. Add-only and ungated — it is omitted when off, and off
 // is what every older link was computed with, so a missing 'nf' means the same
@@ -66,6 +68,7 @@ const KEYS_V4 = {
 	ballWeight: 'b',
 	hydration: 'h',
 	saltPercent: 's',
+	saltAdjustment: 'sm',
 	oilPercent: 'o',
 	sugarPercent: 'sg',
 	yeastType: 'y',
@@ -97,6 +100,8 @@ export function encodeInputs(inputs: SerializableInputs, ui?: { mode: UiMode }):
 	params.set(KEYS_V4.ballWeight, String(inputs.ballWeight));
 	params.set(KEYS_V4.hydration, String(inputs.hydration));
 	params.set(KEYS_V4.saltPercent, String(inputs.saltPercent));
+	// Keep the choice even when the current bake window makes it inactive.
+	if (inputs.saltAdjustment) params.set(KEYS_V4.saltAdjustment, '1');
 	// Omit the optional ingredients when absent so default recipes still
 	// produce short URLs identical to the v=2 era (modulo the version bump).
 	if (inputs.oilPercent > 0) params.set(KEYS_V4.oilPercent, String(inputs.oilPercent));
@@ -208,19 +213,12 @@ export function decodeStoredRecipe(query: string): Partial<SerializableInputs> {
 }
 
 export function decodeInputs(query: string): Partial<SerializableInputs> {
-	const params = new URLSearchParams(query);
-	// Every published version (v1, v2, v3, missing-v=legacy) adds keys without
-	// renaming or repurposing them, so a single decoder handles them all.
-	// Branch on the version param the first time a future version DOES break
-	// that contract.
-	return decode(params);
+	return decode(new URLSearchParams(query));
 }
 
-// Single decoder for every version. Each version adds keys but never renames
-// or repurposes them — so reading a key from an older URL is harmless
-// (params.get returns null, the field stays undefined, FormState defaults
-// fill in). The version param itself is retained for forward-compat: when a
-// future version DOES rename/repurpose a key, branch on `version` here.
+// Every published schema adds keys without renaming or repurposing them.
+// Missing keys normally take the form defaults; the version gates below
+// preserve earlier recipes when those defaults would change them.
 function decode(params: URLSearchParams): Partial<SerializableInputs> {
 	const out: Partial<SerializableInputs> = {};
 
@@ -281,15 +279,15 @@ function decode(params: URLSearchParams): Partial<SerializableInputs> {
 	if (nf === '1') out.noFridge = true;
 	if (nf === '0') out.noFridge = false;
 
-	// The schema version drives exactly two defaults (the `al` and `fw` gates
-	// below). A MISSING v is a legacy link and reads as v1, the off/absent side
-	// of both gates. A v that is PRESENT but unreadable — 'v=garbage', 'v=',
-	// 'v=0', a fraction — is a mangled current link, not a legacy one, and reads
-	// as the current schema: `Number(...) || 1` used to send it to v1, which
-	// silently turned autolyse off and dropped the flour, a different schedule
-	// and yeast weight from what the sender shared. An unknown future v also
-	// falls to the current decoder.
+	// Only a missing v reads as v1. An unreadable stamp uses the current
+	// schema: `Number(...) || 1` used to send it to v1, which silently turned
+	// autolyse off, dropped the flour and changed the schedule and yeast weight.
 	const version = parseVersion(params.get(VERSION_KEY));
+
+	// Require one unambiguous opt-in. An absent, invalid or repeated flag
+	// explicitly clears the choice, including when applying a saved recipe.
+	const sm = params.getAll(KEYS_V4.saltAdjustment);
+	out.saltAdjustment = version >= 9 && sm.length === 1 && sm[0] === '1';
 
 	// Autolyse: 'al=0' is the expert opt-out, any other value means on. When the
 	// key is absent we version-gate the default — v ≥ 5 links were computed with

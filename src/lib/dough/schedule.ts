@@ -5,6 +5,7 @@ import {
 	idealMixWaterTempC,
 	prefermentDurationHours,
 	prefermentRefHours,
+	saltAdjustmentFor,
 	temperatureFactor,
 	YEAST_PCT_HIGH,
 	YEAST_PCT_LOW,
@@ -208,12 +209,12 @@ interface PlanArgs {
 	autolyseMin: number;
 }
 
-// What a leg decides: how much yeast, and where every step falls. The two
+// Each mode chooses the fermentation phases and where every step falls. The two
 // cold-bulk figures are the pre-shift, pre-clamp values the recipe-fit score
 // measures the delivered schedule against — room mode has no cold leg, so it
 // reports null for both.
 interface FermentPlan {
-	yeastPercent: number;
+	phases: FermentPhase[];
 	steps: ScheduleStep[];
 	naturalColdBulkMin: number | null;
 	desiredColdBulkMin: number | null;
@@ -258,11 +259,11 @@ function coldSchedule({
 	);
 
 	return {
-		yeastPercent: yeastPercentForPhases(inputs.yeastType, [
+		phases: [
 			...prefermentPhases(prefermentDurationsMin),
 			{ hours: (COLD_INITIAL_BULK_MIN + COLD_FINAL_PROOF_MIN) / 60, tempC: inputs.roomTempC },
 			{ hours: coldMin / 60, tempC: inputs.fridgeTempC }
-		]),
+		],
 		steps: buildSteps({
 			readyBy: inputs.readyBy,
 			prefermentDurationsMin,
@@ -322,10 +323,10 @@ function roomSchedule({
 	}
 
 	return {
-		yeastPercent: yeastPercentForPhases(inputs.yeastType, [
+		phases: [
 			...prefermentPhases(durations),
 			{ hours: (bulkMin + finalProofMin) / 60, tempC: inputs.roomTempC }
-		]),
+		],
 		steps: buildSteps({
 			readyBy: inputs.readyBy,
 			prefermentDurationsMin: durations,
@@ -424,7 +425,9 @@ export function computeSchedule(inputs: DoughInputs): ComputedSchedule {
 		mixDurationMin,
 		autolyseMin
 	});
-	const { yeastPercent: yeastPct, steps } = plan;
+	const { steps, phases } = plan;
+	const saltAdjustment = saltAdjustmentFor(inputs, mode, feasible);
+	const yeastPct = yeastPercentForPhases(inputs.yeastType, phases, saltAdjustment?.factor);
 
 	const freshEquivalentPct = freshEquivalentPercent(yeastPct, inputs.yeastType);
 	if (freshEquivalentPct > 0 && freshEquivalentPct < YEAST_PCT_LOW) warnings.push('yeast-tiny');
@@ -464,6 +467,7 @@ export function computeSchedule(inputs: DoughInputs): ComputedSchedule {
 		ingredients,
 		feasible,
 		yeastPercent: yeastPct,
+		saltAdjustment,
 		yeastType: inputs.yeastType,
 		preFerments,
 		warnings,

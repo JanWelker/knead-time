@@ -394,6 +394,14 @@ describe('recipeFitScore — recipe-input KPI deviations', () => {
 		}
 	);
 
+	it('scores the salt actually weighed when the yeast estimate reaches its limit', () => {
+		// The experiment stops at 3.5%, while the AVPN salt band ends at 3.75%.
+		const i = inputs({ saltPercent: 4, saltAdjustment: true });
+		const s = computeSchedule(i);
+		expect(s.saltAdjustment?.saltPercent).toBe(3.5);
+		expect(recipeFitScore(s, i).factors).toContainEqual({ factor: 'salt-off', delta: 0.25 });
+	});
+
 	it('does not judge the fridge temperature of a recipe that never uses the fridge', () => {
 		// The field is hidden in the sheet once "no fridge" is on, so a value
 		// left at 12 °C would cost points the baker cannot see the reason for.
@@ -419,6 +427,26 @@ describe('recipeFitScore — recipe-input KPI deviations', () => {
 		});
 		const fit = recipeFitScore(computeSchedule(i), i);
 		expect(factorKinds(fit.factors)).toContain('yeast-extreme');
+	});
+
+	it('judges the adjusted fresh equivalent for both the warning and the score', () => {
+		// At the three-hour floor this instant yeast recipe only crosses 1.5%
+		// fresh equivalent when the extra salt is taken into account.
+		const i = inputs({
+			startAt: new Date('2026-05-12T16:00:00Z'),
+			readyBy: new Date('2026-05-12T19:00:00Z'),
+			autolyse: true,
+			yeastType: 'instant',
+			roomTempC: 15,
+			saltPercent: 3.5
+		});
+		const trial = { ...i, saltAdjustment: true };
+		const original = computeSchedule(i);
+		const adjusted = computeSchedule(trial);
+		expect(original.warnings).not.toContain('yeast-large');
+		expect(adjusted.warnings).toContain('yeast-large');
+		expect(factorKinds(recipeFitScore(original, i).factors)).not.toContain('yeast-extreme');
+		expect(factorKinds(recipeFitScore(adjusted, trial).factors)).toContain('yeast-extreme');
 	});
 
 	it('also flags the symmetric low-yeast case via a synthetic schedule', () => {

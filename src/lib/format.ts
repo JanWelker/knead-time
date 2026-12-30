@@ -1,3 +1,4 @@
+import type { YeastType } from './dough/types';
 import { interpolate } from './i18n/interpolate';
 import { MESSAGES, type Locale } from './i18n/messages';
 
@@ -137,10 +138,8 @@ export function formatDuration(minutes: number, locale: Locale): string {
 // than a fix to the punctuation of some. The unit comes from Intl too, because
 // the space before it is not a plain one in French.
 //
-// Under a gram is a yeast weight and wants both decimals; a whole gram of it
-// still wants one; past ten grams the tenths are noise on a kitchen scale. The
-// three are built once per locale, like every other formatter here — the digit
-// count is an index into them, not a reason to construct another.
+// Ordinary ingredients, including sourdough starter, gain a decimal below
+// 10 g and another below 1 g. All three precisions are cached per locale.
 function gramsDigits(value: number): number {
 	if (value < 1) return 2;
 	if (value < 10) return 1;
@@ -178,6 +177,13 @@ const numberFormatter = perLocale((locale) =>
 
 export function formatGrams(value: number, locale: Locale = 'en'): string {
 	return gramsFormatter(locale)[gramsDigits(value)].format(value);
+}
+
+// At 2.5% salt, rounding to tenths can make both 1.946 g and 1.888 g read
+// 1.9 g. Show the same precision with the salt trial on or off.
+export function formatYeastGrams(value: number, type: YeastType, locale: Locale): string {
+	if (type !== 'sourdough' && value < 10) return gramsFormatter(locale)[2].format(value);
+	return formatGrams(value, locale);
 }
 
 // Ball weight is stored at 0.1 g precision (the Round-numbers action shifts it by

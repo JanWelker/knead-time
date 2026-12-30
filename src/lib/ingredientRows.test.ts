@@ -42,6 +42,16 @@ describe('a recipe with no pre-ferment', () => {
 		expect(yeast.hint).toMatch(/%$/);
 	});
 
+	it('keeps tenths for both salt and starter in a small sourdough batch', () => {
+		const [section] = sectionsFor({
+			startAt: new Date('2026-05-12T06:15:00Z'),
+			yeastType: 'sourdough',
+			pizzaCount: 1,
+			ballWeight: 100
+		});
+		expect(section.rows.slice(-2).map((row) => row.amount)).toEqual(['1.7 g', '7.7 g']);
+	});
+
 	it("punctuates every weight in the reader's locale, not in English", () => {
 		// The percentage was fixed first and the weights were left behind, so a
 		// German ticket read "1.3 g" on the row whose hint already said
@@ -97,6 +107,15 @@ describe('a recipe with pre-ferments', () => {
 	it('hides the main-dough yeast row — the pre-doughs carry it', () => {
 		const main = sectionsFor(both).find((s) => s.key === 'main')!;
 		expect(labels(main.rows)).toEqual(['Flour', 'Water', 'Salt']);
+	});
+
+	it('rounds the yeast in each pre-dough and the combined mass independently', () => {
+		// Both shares exceed 1 g, where the ordinary formatter loses a digit.
+		// Adding the displayed amounts would also round the total up to 3.05 g.
+		const [biga, poolish, , totals] = sectionsFor({ ...both, ballWeight: 288.5 }, 'de');
+		expect(biga.rows.at(-1)!.amount).toBe('1,83 g');
+		expect(poolish.rows.at(-1)!.amount).toBe('1,22 g');
+		expect(totals.rows.at(-1)!.amount).toBe('3,04 g');
 	});
 
 	it('localises the totals row percentage too - the second call site of the same bug', () => {

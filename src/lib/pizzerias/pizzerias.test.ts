@@ -286,6 +286,7 @@ describe('findMatchingPizzeria', () => {
 			ballWeight: 250,
 			hydration: 62,
 			saltPercent: 2.75,
+			saltAdjustment: false,
 			oilPercent: 0,
 			sugarPercent: 0,
 			yeastType: 'fresh',
@@ -359,6 +360,18 @@ describe('findMatchingPizzeria', () => {
 		const unset = entry();
 		delete (unset.inputs as Partial<DoughInputs>).autolyse;
 		expect(findMatchingPizzeria(inputs(), [unset])).toBe(unset);
+	});
+
+	it('matches the salt adjustment choice even when moving the bake into cold fermentation', () => {
+		// A cold bake has the same yeast dose either way, but moving it back
+		// to room temperature must keep the source recipe's original choice.
+		const legacy = entry();
+		const adjusted = entry({ saltAdjustment: true });
+		const cold = inputs({ startAt: new Date('2026-06-12T08:00:00.000Z'), saltAdjustment: true });
+		expect(findMatchingPizzeria(inputs(), [legacy])).toBe(legacy);
+		expect(findMatchingPizzeria(inputs(), [adjusted])).toBeNull();
+		expect(findMatchingPizzeria(cold, [legacy])).toBeNull();
+		expect(findMatchingPizzeria(cold, [adjusted])).toBe(adjusted);
 	});
 
 	it('ignores autolyse under a pre-ferment, where the schedule ignores it too', () => {
@@ -446,6 +459,7 @@ describe('findMatchingPizzeria', () => {
 			ballWeight: shipped.inputs.ballWeight!,
 			hydration: shipped.inputs.hydration!,
 			saltPercent: shipped.inputs.saltPercent!,
+			saltAdjustment: shipped.inputs.saltAdjustment ?? false,
 			oilPercent: shipped.inputs.oilPercent ?? 0,
 			sugarPercent: shipped.inputs.sugarPercent ?? 0,
 			yeastType: shipped.inputs.yeastType!,

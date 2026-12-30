@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { NOW, chooseInMenu, view } from './helpers';
+import { NOW, chooseInMenu, openAdjust, view, waitForHydration } from './helpers';
 
 // This spec runs in the `base-path` Playwright project only: a build served
 // under `/pr-preview/pr-0`, the shape every PR preview ships in. The rest of
@@ -20,10 +20,10 @@ const RECIPE =
 async function openAtBase(page: Page, query = RECIPE) {
 	await page.clock.install({ time: NOW });
 	await page.goto(`${BASE}/?${query}`);
-	await expect(view(page)).toBeVisible();
-	await expect
-		.poll(async () => new URL(page.url()).searchParams.get('sa'), { timeout: 10_000 })
-		.not.toBeNull();
+	await waitForHydration(page);
+	// The incoming v7 link already carries `sa`, so only the new stamp proves
+	// the app has rewritten the URL under the preview base.
+	await expect.poll(() => new URL(page.url()).searchParams.get('v')).toBe('9');
 }
 
 /** Keys the page holds, read through the same guard the app uses. */
@@ -38,10 +38,14 @@ async function storedKeys(page: Page): Promise<string[]> {
 }
 
 test('the app hydrates under the base path and stays there', async ({ page }) => {
-	await openAtBase(page);
-	const url = new URL(page.url());
-	expect(url.pathname).toBe(`${BASE}/`);
-	expect(url.searchParams.get('v')).toBe('8');
+	await openAtBase(page, `${RECIPE}&sm=1`);
+	expect(new URL(page.url()).pathname).toBe(`${BASE}/`);
+	expect(new URL(page.url()).searchParams.has('sm')).toBe(false);
+
+	const form = await openAdjust(page);
+	await form.getByRole('checkbox', { name: /Adjust yeast for salt/ }).check();
+	await expect(page).toHaveURL(/[?&]sm=1(&|#|$)/);
+	expect(new URL(page.url()).pathname).toBe(`${BASE}/`);
 });
 
 test('every request and every in-app link stays under the base', async ({ page }) => {
@@ -86,9 +90,11 @@ test('a preview writes only scoped keys, never the live site’s', async ({ page
 	// language radio) and the recipe memory, which saves only after a user edit.
 	await chooseInMenu(page, 'Deutsch');
 	await page.getByRole('button', { name: 'Rezept bearbeiten', exact: true }).click();
-	const pizzas = page.locator('dialog input[type="number"]').first();
+	// The expert sheet puts flour strength before the batch size.
+	const pizzas = page.getByRole('spinbutton', { name: 'Pizzen', exact: true });
 	await pizzas.fill('7');
 	await pizzas.press('Tab');
+	await expect(page).toHaveURL(/[?&]n=7(&|#|$)/);
 
 	await expect.poll(() => storedKeys(page)).toContain(`kneadtime:${SCOPE}:locale`);
 	await expect.poll(() => storedKeys(page)).toContain(`kneadtime:${SCOPE}:lastRecipe`);

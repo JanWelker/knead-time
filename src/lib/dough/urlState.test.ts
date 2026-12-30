@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { makeStorage } from '../storageFixtures';
+import { loadRecipes, saveRecipe } from '../storedRecipes';
+import { defaultInputs } from './defaults';
+import { computeSchedule } from './schedule';
+import { findStep } from './testFixtures';
 import {
 	decodeInputs,
 	decodeStoredRecipe,
@@ -16,6 +21,7 @@ const base: SerializableInputs = {
 	ballWeight: 280,
 	hydration: 70,
 	saltPercent: 3,
+	saltAdjustment: false,
 	oilPercent: 0,
 	sugarPercent: 0,
 	yeastType: 'fresh',
@@ -348,7 +354,7 @@ describe('urlState — no fridge (nf, v=8)', () => {
 	it('leaves a missing nf to the default at every version — older links all had the fridge', () => {
 		// Ungated, unlike al and fw: off is what every pre-v8 link was computed
 		// with, so the default already reproduces them.
-		for (const v of ['', 'v=1&', 'v=7&', 'v=8&']) {
+		for (const v of ['', 'v=1&', 'v=7&', 'v=8&', 'v=9&']) {
 			expect(decodeInputs(`?${v}n=4`).noFridge, v).toBeUndefined();
 		}
 	});
@@ -365,14 +371,11 @@ describe('urlState — no fridge (nf, v=8)', () => {
 
 describe('urlState versioning', () => {
 	it('stamps the current schema version onto encoded URLs', () => {
-		expect(encodeInputs(base)).toContain('v=8');
+		expect(new URLSearchParams(encodeInputs(base)).get('v')).toBe('9');
 	});
 
-	// v=7 was taken for a redesign, not for a schema change: the major version is
-	// pinned to CURRENT_VERSION, so a major bump raises the stamp whether or not
-	// a key moved. These two hold it to that — a stamp and nothing else.
-	it('v=7 adds no key to the encoding', () => {
-		// The literal key set v=6 wrote, for a recipe with every optional field
+	it('retains the v=6 and v=7 key set with both no-fridge and salt adjustment off', () => {
+		// The literal key set v=6 wrote, with every pre-v8 optional recipe field
 		// forced onto the wire. A new key fails this list; the previous version of
 		// this test re-stamped the same encoded string as v=6 and compared its
 		// keys to itself, so it could not fail whatever the encoder emitted.
@@ -391,7 +394,7 @@ describe('urlState versioning', () => {
 		expect([...new URLSearchParams(full).keys()].sort()).toEqual(V7_KEYS);
 	});
 
-	it('v=8 adds exactly one key, nf', () => {
+	it('retains the v=8 key set with no-fridge on and salt adjustment off', () => {
 		const full = encodeInputs({
 			...base,
 			oilPercent: 2,
@@ -406,14 +409,13 @@ describe('urlState versioning', () => {
 			preFerments: [{ type: 'biga', flourPercent: 30 }]
 		});
 		const keys = [...new URLSearchParams(full).keys()];
-		expect(keys.filter((k) => !V7_KEYS.includes(k))).toEqual(['nf']);
+		expect(keys.sort()).toEqual([...V7_KEYS, 'nf'].sort());
 	});
 
 	it('a v=7 link decodes exactly like the same link stamped v=6', () => {
 		const query = 'n=6&b=280&h=70&s=3&y=f&t=22&ft=4&r=2026-05-12T19:00:00.000Z';
 		expect(decodeInputs(`?v=7&${query}`)).toEqual(decodeInputs(`?v=6&${query}`));
-		// Including the two fields that ARE version-gated: both gates sit below 6,
-		// so 7 falls on the same side as 6 and neither default moved.
+		// Both versions use the same defaults for autolyse and flour.
 		expect(decodeInputs(`?v=7&${query}`).autolyse).toBe(decodeInputs(`?v=6&${query}`).autolyse);
 		expect(decodeInputs(`?v=7&${query}`).flourW).toBe(decodeInputs(`?v=6&${query}`).flourW);
 	});
@@ -497,29 +499,27 @@ describe('urlState versioning', () => {
 		expect(encoded).not.toContain('sg=');
 	});
 
-	// The version controls exactly two things: the `al` gate (autolyse off below
-	// v5) and the `fw` gate (no flour below v6). Every assertion about which
-	// decoder a link reached therefore has to look at those two — the previous
-	// tests here checked `pizzaCount`, which decodes the same at every version,
-	// so `Number(v) || 1` sending 'v=garbage' to v1 (autolyse off, flour gone:
-	// a different schedule and yeast weight) passed them for two major versions.
-	const RECIPE = 'n=4&b=280&h=70&y=f&t=22';
+	// Exercise all three version gates: autolyse, flour and the salt opt-in.
+	// Checking pizzaCount alone once let `Number(v) || 1` send 'v=garbage'
+	// to v1 and change the schedule and yeast weight for two major versions.
+	const RECIPE = 'n=4&b=280&h=70&y=f&t=22&sm=1';
 
 	it('a missing v is a legacy link: autolyse off, no flour stated', () => {
 		const out = decodeInputs(`?${RECIPE}`);
 		expect(out.autolyse).toBe(false);
 		expect(out.flourW).toBeNull();
+		expect(out.saltAdjustment).toBe(false);
 	});
 
 	it('falls back to the current decoder when the requested version is unknown', () => {
 		// A future deployment shipped v=99; today's app should still extract
-		// whatever it understands of the current schema rather than failing hard —
-		// and both gates are below it, so the current defaults fill in.
+		// whatever it understands of the current schema.
 		const out = decodeInputs(`?v=99&${RECIPE}`);
 		expect(out.pizzaCount).toBe(4);
 		expect(out.autolyse).toBeUndefined();
 		expect(out.flourW).toBeUndefined();
-		expect(out).toEqual(decodeInputs(`?v=7&${RECIPE}`));
+		expect(out.saltAdjustment).toBe(true);
+		expect(out).toEqual(decodeInputs(`?v=9&${RECIPE}`));
 	});
 
 	it('a present but unreadable v is a mangled current link, not a legacy one', () => {
@@ -531,7 +531,76 @@ describe('urlState versioning', () => {
 			expect(out.pizzaCount, `v=${v}`).toBe(4);
 			expect(out.autolyse, `v=${v}`).toBeUndefined();
 			expect(out.flourW, `v=${v}`).toBeUndefined();
-			expect(out, `v=${v}`).toEqual(decodeInputs(`?v=7&${RECIPE}`));
+			expect(out.saltAdjustment, `v=${v}`).toBe(true);
+			expect(out, `v=${v}`).toEqual(decodeInputs(`?v=9&${RECIPE}`));
+		}
+	});
+});
+
+describe('salt adjustment (sm, v=9)', () => {
+	// At 3% salt both calculations give the same answer. With 2% salt and
+	// 9 h 15 min to bake, accidentally opting in changes the yeast weight.
+	const recipe = 'n=6&b=280&h=70&s=2&y=f&t=22&sa=2026-05-12T09:45:00Z&r=2026-05-12T19:00:00Z';
+	const defaults = defaultInputs(new Date('2026-05-01T08:00:00Z'));
+
+	function checkSaveAndReshare(opened: SerializableInputs) {
+		const storage = makeStorage();
+		const search = encodeInputs(opened);
+		saveRecipe(storage, { name: 'Friday', search, savedAt: '2026-05-01T08:00:00Z' });
+		const [saved] = loadRecipes(storage);
+		const reopened = { ...defaults, ...decodeInputs(saved.search) };
+		expect(reopened).toEqual(opened);
+		expect({ ...defaults, ...decodeStoredRecipe(search) }).toEqual(opened);
+
+		const shared = encodeInputs(reopened);
+		expect(shared).toBe(search);
+		const params = new URLSearchParams(shared);
+		expect(params.get('v')).toBe('9');
+		expect(params.getAll('sm')).toEqual(opened.saltAdjustment ? ['1'] : []);
+		const reshared = { ...defaults, ...decodeInputs(shared) };
+		expect(computeSchedule(reshared)).toEqual(computeSchedule(opened));
+	}
+
+	it.each([null, 1, 2, 3, 4, 5, 6, 7, 8])(
+		'keeps the original weights and times when saving and sharing a legacy recipe (v=%s)',
+		(version) => {
+			const query = version === null ? recipe : `v=${version}&${recipe}`;
+			const decoded = decodeInputs(query);
+			expect(decoded.saltAdjustment).toBe(false);
+			expect(decodeInputs(`${query}&sm=1`)).toEqual(decoded);
+			expect(decodeStoredRecipe(`${query}&sm=1`).saltAdjustment).toBe(false);
+
+			const opened = { ...defaults, ...decoded };
+			const autolyse = (version ?? 1) >= 5;
+			expect(opened.saltPercent).toBe(2);
+			expect(opened.autolyse).toBe(autolyse);
+			expect(opened.flourW).toBe((version ?? 1) >= 6 ? 265 : null);
+			const plan = computeSchedule(opened);
+			expect(plan.ingredients.yeast).toBeCloseTo(autolyse ? 1.9512195122 : 1.8365673681, 9);
+			expect(findStep(plan, 'mix').at).toEqual(
+				new Date(autolyse ? '2026-05-12T10:30:00Z' : '2026-05-12T10:00:00Z')
+			);
+			checkSaveAndReshare(opened);
+		}
+	);
+
+	it.each([false, true])('preserves the v=9 choice through saving and sharing (on: %s)', (on) => {
+		const query = `v=9&${recipe}${on ? '&sm=1' : ''}`;
+		const opened = { ...defaults, ...decodeInputs(query) };
+		expect(opened.saltAdjustment).toBe(on);
+		const plan = computeSchedule(opened);
+		expect(plan.ingredients.yeast).toBeCloseTo(on ? 1.8365673681 : 1.9512195122, 9);
+		expect(findStep(plan, 'mix').at).toEqual(new Date('2026-05-12T10:30:00Z'));
+		checkSaveAndReshare(opened);
+	});
+
+	it('never opts in through a malformed or ambiguous flag, including in recipe memory', () => {
+		for (const value of ['', '0', 'true', '01', '1.0', '1e0', '+1', '1&sm=0', '1&sm=1']) {
+			const query = `v=9&${recipe}&sm=${value}`;
+			const decoded = decodeInputs(query);
+			expect(decoded.saltAdjustment, value).toBe(false);
+			expect(decodeStoredRecipe(query).saltAdjustment, value).toBe(false);
+			expect(new URLSearchParams(encodeInputs({ ...defaults, ...decoded })).has('sm')).toBe(false);
 		}
 	});
 });
@@ -579,16 +648,18 @@ describe('hasRecipeParams', () => {
 		expect(hasRecipeParams('?utm_source=x&utm_campaign=y&fbclid=z')).toBe(false);
 	});
 
-	it('recognises every key the encoder writes', () => {
+	it('recognises every v=9 recipe key, including sm when the adjustment is inactive', () => {
 		// Force every optional key onto the wire, then check each in isolation.
 		const full = encodeInputs(
 			{
 				...base,
+				saltAdjustment: true,
 				oilPercent: 2,
 				sugarPercent: 1,
 				yeastType: 'sourdough',
 				preFermentTempC: 16,
 				ballProof: 'cold',
+				noFridge: true,
 				mixingMethod: 'hand',
 				// autolyse is stamped only on the opt-out ('al=0'), so force it off
 				// to put the key on the wire.
@@ -597,31 +668,9 @@ describe('hasRecipeParams', () => {
 			},
 			{ mode: 'beginner' }
 		);
+		expect(decodeInputs(full).saltAdjustment).toBe(true);
 		const keys = [...new URLSearchParams(full).keys()];
-		expect(keys.sort()).toEqual(
-			[
-				'v',
-				'md',
-				'r',
-				'sa',
-				'n',
-				'b',
-				'h',
-				's',
-				'o',
-				'sg',
-				'y',
-				'sh',
-				't',
-				'ft',
-				'pt',
-				'bp',
-				'mm',
-				'al',
-				'fw',
-				'p'
-			].sort()
-		);
+		expect(keys.sort()).toEqual([...V7_KEYS, 'md', 'nf', 'sm'].sort());
 		for (const key of keys) {
 			// 'md' is the one key the encoder writes that is NOT recipe — see below.
 			expect(hasRecipeParams(`?${key}=1`), key).toBe(key !== 'md');
