@@ -10,7 +10,7 @@ export const RECIPE_DEFAULTS: Omit<DoughInputs, 'readyBy' | 'startAt' | 'preFerm
 	ballWeight: 280,
 	hydration: 70,
 	saltPercent: 3,
-	saltAdjustment: false,
+	saltAdjustment: true,
 	oilPercent: 0,
 	sugarPercent: 0,
 	yeastType: 'fresh',

@@ -11,6 +11,7 @@ export function defaultInputs(overrides: Partial<DoughInputs> = {}): DoughInputs
 		ballWeight: 280,
 		hydration: 70,
 		saltPercent: 3,
+		// Keep the original dose for legacy fixtures. The schedule matrix covers both settings.
 		saltAdjustment: false,
 		oilPercent: 0,
 		sugarPercent: 0,

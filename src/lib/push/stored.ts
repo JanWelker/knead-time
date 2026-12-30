@@ -2,6 +2,7 @@
 // so the plan can say honestly when the reminders belong to an earlier version
 // of it. Nothing about the subscription itself is stored — the browser holds that.
 
+import { decodeInputs } from '../dough/urlState';
 import { storageKey } from '../safeStorage';
 import { storedPreference } from '../storedPreference';
 
@@ -16,8 +17,19 @@ export const loadRemindersFingerprint = pref.load;
 export const saveRemindersFingerprint = pref.save;
 export const clearRemindersFingerprint = pref.clear;
 
-// The v8 and v9 additions (nf, sm) are omitted when off. A re-share of an
-// unchanged v7 or v8 plan therefore differs only in the leading stamp.
+// A missing sm meant off through v9 and means on from v10. Compare the
+// decoded setting in a fixed position; keep every other recipe field intact.
+function comparableRecipe(query: string): string {
+	const params = new URLSearchParams(query);
+	params.delete('v');
+	params.delete('sm');
+	params.set('sm', decodeInputs(query).saltAdjustment ? '1' : '0');
+	return params.toString();
+}
+
 export function sameReminderRecipe(stored: string, current: string): boolean {
-	return stored === current || stored.replace(/^v=[78]&/, 'v=9&') === current;
+	return (
+		stored === current ||
+		(/^v=[789]&/.test(stored) && comparableRecipe(stored) === comparableRecipe(current))
+	);
 }

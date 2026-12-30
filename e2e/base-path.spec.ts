@@ -23,7 +23,7 @@ async function openAtBase(page: Page, query = RECIPE) {
 	await waitForHydration(page);
 	// The incoming v7 link already carries `sa`, so only the new stamp proves
 	// the app has rewritten the URL under the preview base.
-	await expect.poll(() => new URL(page.url()).searchParams.get('v')).toBe('9');
+	await expect.poll(() => new URL(page.url()).searchParams.get('v')).toBe('10');
 }
 
 /** Keys the page holds, read through the same guard the app uses. */
@@ -40,7 +40,7 @@ async function storedKeys(page: Page): Promise<string[]> {
 test('the app hydrates under the base path and stays there', async ({ page }) => {
 	await openAtBase(page, `${RECIPE}&sm=1`);
 	expect(new URL(page.url()).pathname).toBe(`${BASE}/`);
-	expect(new URL(page.url()).searchParams.has('sm')).toBe(false);
+	expect(new URL(page.url()).searchParams.get('sm')).toBe('0');
 
 	const form = await openAdjust(page);
 	await form.getByRole('checkbox', { name: /Adjust yeast for salt/ }).check();

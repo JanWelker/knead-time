@@ -3,7 +3,7 @@ import { openAdjust, openMenu, openRecipe, resetDevice, sheetField } from './hel
 
 const RECIPE =
 	'v=7&n=6&b=280&h=70&s=3&y=f&t=22&ft=4&fw=265&r=2026-09-05T17%3A00%3A00.000Z&sa=2026-09-04T09%3A00%3A00.000Z';
-// The saved fingerprint uses the encoder's key order, with only the version varying.
+// Keep the encoder's key order: older reminders stored the exact recipe query.
 const DIRECT =
 	'r=2026-09-05T19%3A00%3A00.000Z&sa=2026-09-05T09%3A45%3A00.000Z&n=6&b=280&h=70&s=2&y=f&t=22&ft=4';
 const STALE = 'The reminders on this device are for an earlier version of this plan.';
@@ -208,7 +208,7 @@ test('editing the plan flags the reminders as stale until they are updated', asy
 	]);
 });
 
-for (const version of [7, 8]) {
+for (const version of [7, 8, 9]) {
 	test(`v${version} reminders warn about a new yeast dose only after opting in`, async ({
 		page
 	}) => {
@@ -219,7 +219,7 @@ for (const version of [7, 8]) {
 		await openPlan(page, previous, { remindersFor: previous });
 		await expect
 			.poll(() => new URL(page.url()).search.slice(1))
-			.toBe(previous.replace(`v=${version}`, 'v=9'));
+			.toBe(previous.replace(`v=${version}`, 'v=10').replace('&s=2&', '&s=2&sm=0&'));
 		const dialog = await openDialog(page);
 		await expect(dialog.getByRole('button', { name: 'Update reminders' })).toBeVisible();
 		expect(await page.evaluate(() => localStorage.getItem('kneadtime:reminders'))).toBe(previous);
@@ -241,6 +241,24 @@ for (const version of [7, 8]) {
 		expect(put.reminders.find((r) => r.uid === 'mix')?.body).toContain('1.84 g Fresh yeast');
 	});
 }
+
+test('v9 reminders with salt adjustment still match the new default dose', async ({ page }) => {
+	// Opening a v10 link that leaves sm to the default must restore the same
+	// dose as an explicit v9 opt-in. Only a real edit should flag reminders.
+	const seen = await fakeService(page);
+	const previous = `v=9&${DIRECT.replace('&s=2&', '&s=2&sm=1&')}`;
+	await openPlan(page, `v=10&${DIRECT}`, { remindersFor: previous });
+	const dialog = await openDialog(page);
+	await expect(dialog.getByRole('button', { name: 'Update reminders' })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Close' }).click();
+	const notice = page.getByText(STALE);
+	await expect(notice).toHaveCount(0);
+	const form = await openAdjust(page);
+	await form.getByRole('checkbox', { name: /Adjust yeast for salt/ }).uncheck();
+	await page.keyboard.press('Escape');
+	await expect(notice).toBeVisible();
+	expect(seen).toEqual([]);
+});
 
 test('an adjusted link warns about the previous yeast dose before opening the reminder dialog', async ({
 	page

@@ -21,7 +21,7 @@ const base: SerializableInputs = {
 	ballWeight: 280,
 	hydration: 70,
 	saltPercent: 3,
-	saltAdjustment: false,
+	saltAdjustment: true,
 	oilPercent: 0,
 	sugarPercent: 0,
 	yeastType: 'fresh',
@@ -354,7 +354,7 @@ describe('urlState — no fridge (nf, v=8)', () => {
 	it('leaves a missing nf to the default at every version — older links all had the fridge', () => {
 		// Ungated, unlike al and fw: off is what every pre-v8 link was computed
 		// with, so the default already reproduces them.
-		for (const v of ['', 'v=1&', 'v=7&', 'v=8&', 'v=9&']) {
+		for (const v of ['', 'v=1&', 'v=7&', 'v=8&', 'v=9&', 'v=10&']) {
 			expect(decodeInputs(`?${v}n=4`).noFridge, v).toBeUndefined();
 		}
 	});
@@ -371,10 +371,10 @@ describe('urlState — no fridge (nf, v=8)', () => {
 
 describe('urlState versioning', () => {
 	it('stamps the current schema version onto encoded URLs', () => {
-		expect(new URLSearchParams(encodeInputs(base)).get('v')).toBe('9');
+		expect(new URLSearchParams(encodeInputs(base)).get('v')).toBe('10');
 	});
 
-	it('retains the v=6 and v=7 key set with both no-fridge and salt adjustment off', () => {
+	it('adds only sm to the v=6 and v=7 key set with no-fridge off', () => {
 		// The literal key set v=6 wrote, with every pre-v8 optional recipe field
 		// forced onto the wire. A new key fails this list; the previous version of
 		// this test re-stamped the same encoded string as v=6 and compared its
@@ -391,10 +391,10 @@ describe('urlState versioning', () => {
 			flourW: 310,
 			preFerments: [{ type: 'biga', flourPercent: 30 }]
 		});
-		expect([...new URLSearchParams(full).keys()].sort()).toEqual(V7_KEYS);
+		expect([...new URLSearchParams(full).keys()].sort()).toEqual([...V7_KEYS, 'sm'].sort());
 	});
 
-	it('retains the v=8 key set with no-fridge on and salt adjustment off', () => {
+	it('adds only sm to the v=8 key set with no-fridge on', () => {
 		const full = encodeInputs({
 			...base,
 			oilPercent: 2,
@@ -409,7 +409,7 @@ describe('urlState versioning', () => {
 			preFerments: [{ type: 'biga', flourPercent: 30 }]
 		});
 		const keys = [...new URLSearchParams(full).keys()];
-		expect(keys.sort()).toEqual([...V7_KEYS, 'nf'].sort());
+		expect(keys.sort()).toEqual([...V7_KEYS, 'nf', 'sm'].sort());
 	});
 
 	it('a v=7 link decodes exactly like the same link stamped v=6', () => {
@@ -499,10 +499,10 @@ describe('urlState versioning', () => {
 		expect(encoded).not.toContain('sg=');
 	});
 
-	// Exercise all three version gates: autolyse, flour and the salt opt-in.
+	// Exercise all three version gates: autolyse, flour and salt adjustment.
 	// Checking pizzaCount alone once let `Number(v) || 1` send 'v=garbage'
 	// to v1 and change the schedule and yeast weight for two major versions.
-	const RECIPE = 'n=4&b=280&h=70&y=f&t=22&sm=1';
+	const RECIPE = 'n=4&b=280&h=70&y=f&t=22';
 
 	it('a missing v is a legacy link: autolyse off, no flour stated', () => {
 		const out = decodeInputs(`?${RECIPE}`);
@@ -519,7 +519,7 @@ describe('urlState versioning', () => {
 		expect(out.autolyse).toBeUndefined();
 		expect(out.flourW).toBeUndefined();
 		expect(out.saltAdjustment).toBe(true);
-		expect(out).toEqual(decodeInputs(`?v=9&${RECIPE}`));
+		expect(out).toEqual(decodeInputs(`?v=10&${RECIPE}`));
 	});
 
 	it('a present but unreadable v is a mangled current link, not a legacy one', () => {
@@ -532,12 +532,12 @@ describe('urlState versioning', () => {
 			expect(out.autolyse, `v=${v}`).toBeUndefined();
 			expect(out.flourW, `v=${v}`).toBeUndefined();
 			expect(out.saltAdjustment, `v=${v}`).toBe(true);
-			expect(out, `v=${v}`).toEqual(decodeInputs(`?v=9&${RECIPE}`));
+			expect(out, `v=${v}`).toEqual(decodeInputs(`?v=10&${RECIPE}`));
 		}
 	});
 });
 
-describe('salt adjustment (sm, v=9)', () => {
+describe('salt adjustment (sm, v9 opt-in and v10 opt-out)', () => {
 	// At 3% salt both calculations give the same answer. With 2% salt and
 	// 9 h 15 min to bake, accidentally opting in changes the yeast weight.
 	const recipe = 'n=6&b=280&h=70&s=2&y=f&t=22&sa=2026-05-12T09:45:00Z&r=2026-05-12T19:00:00Z';
@@ -555,8 +555,8 @@ describe('salt adjustment (sm, v=9)', () => {
 		const shared = encodeInputs(reopened);
 		expect(shared).toBe(search);
 		const params = new URLSearchParams(shared);
-		expect(params.get('v')).toBe('9');
-		expect(params.getAll('sm')).toEqual(opened.saltAdjustment ? ['1'] : []);
+		expect(params.get('v')).toBe('10');
+		expect(params.getAll('sm')).toEqual([opened.saltAdjustment ? '1' : '0']);
 		const reshared = { ...defaults, ...decodeInputs(shared) };
 		expect(computeSchedule(reshared)).toEqual(computeSchedule(opened));
 	}
@@ -588,19 +588,47 @@ describe('salt adjustment (sm, v=9)', () => {
 		const query = `v=9&${recipe}${on ? '&sm=1' : ''}`;
 		const opened = { ...defaults, ...decodeInputs(query) };
 		expect(opened.saltAdjustment).toBe(on);
+		expect(decodeStoredRecipe(query).saltAdjustment).toBe(on);
 		const plan = computeSchedule(opened);
 		expect(plan.ingredients.yeast).toBeCloseTo(on ? 1.8365673681 : 1.9512195122, 9);
 		expect(findStep(plan, 'mix').at).toEqual(new Date('2026-05-12T10:30:00Z'));
 		checkSaveAndReshare(opened);
 	});
 
-	it('never opts in through a malformed or ambiguous flag, including in recipe memory', () => {
+	it('a cached v9 app still reads the adjusted dose when opening a new v10 link', () => {
+		// A v10 round trip alone missed this: v9 requires exactly one sm=1 even
+		// on a newer link. Omitting the default gave 1.95 g instead of 1.84 g.
+		const link = new URLSearchParams(
+			encodeInputs({ ...defaults, ...decodeInputs(`v=10&${recipe}`) })
+		);
+		expect(link.getAll('sm')).toEqual(['1']);
+		link.set('v', '9');
+		const opened = { ...defaults, ...decodeInputs(link.toString()) };
+		expect(computeSchedule(opened).ingredients.yeast).toBeCloseTo(1.8365673681, 9);
+	});
+
+	it.each([
+		{ flag: '', on: true, grams: 1.8365673681 },
+		{ flag: '&sm=1', on: true, grams: 1.8365673681 },
+		{ flag: '&sm=0', on: false, grams: 1.9512195122 }
+	])('keeps the yeast dose when saving and sharing v10$flag', ({ flag, on, grams }) => {
+		const query = `v=10&${recipe}${flag}`;
+		const opened = { ...defaults, ...decodeInputs(query) };
+		expect(opened.saltAdjustment).toBe(on);
+		expect(decodeStoredRecipe(query).saltAdjustment).toBe(on);
+		expect(computeSchedule(opened).ingredients.yeast).toBeCloseTo(grams, 9);
+		checkSaveAndReshare(opened);
+	});
+
+	it.each([9, 10])('keeps an invalid or repeated v%i flag off, including in recipe memory', (v) => {
 		for (const value of ['', '0', 'true', '01', '1.0', '1e0', '+1', '1&sm=0', '1&sm=1']) {
-			const query = `v=9&${recipe}&sm=${value}`;
+			const query = `v=${v}&${recipe}&sm=${value}`;
 			const decoded = decodeInputs(query);
 			expect(decoded.saltAdjustment, value).toBe(false);
 			expect(decodeStoredRecipe(query).saltAdjustment, value).toBe(false);
-			expect(new URLSearchParams(encodeInputs({ ...defaults, ...decoded })).has('sm')).toBe(false);
+			expect(new URLSearchParams(encodeInputs({ ...defaults, ...decoded })).getAll('sm')).toEqual([
+				'0'
+			]);
 		}
 	});
 });
@@ -648,12 +676,12 @@ describe('hasRecipeParams', () => {
 		expect(hasRecipeParams('?utm_source=x&utm_campaign=y&fbclid=z')).toBe(false);
 	});
 
-	it('recognises every v=9 recipe key, including sm when the adjustment is inactive', () => {
+	it('recognises every v=10 recipe key, including sm when the adjustment is inactive', () => {
 		// Force every optional key onto the wire, then check each in isolation.
 		const full = encodeInputs(
 			{
 				...base,
-				saltAdjustment: true,
+				saltAdjustment: false,
 				oilPercent: 2,
 				sugarPercent: 1,
 				yeastType: 'sourdough',
@@ -668,7 +696,7 @@ describe('hasRecipeParams', () => {
 			},
 			{ mode: 'beginner' }
 		);
-		expect(decodeInputs(full).saltAdjustment).toBe(true);
+		expect(decodeInputs(full).saltAdjustment).toBe(false);
 		const keys = [...new URLSearchParams(full).keys()];
 		expect(keys.sort()).toEqual([...V7_KEYS, 'md', 'nf', 'sm'].sort());
 		for (const key of keys) {

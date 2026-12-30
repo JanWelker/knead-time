@@ -18,9 +18,11 @@ export type SerializableInputs = DoughInputs;
 // (rename/remove a field, change a unit, change defaults that links should
 // preserve). Keep decode() understanding every published key shape so links
 // shared before the change still resolve to a working recipe.
-const CURRENT_VERSION = 9;
+const CURRENT_VERSION = 10;
 const VERSION_KEY = 'v';
 
+// v=10 turns salt adjustment on for new recipes and v10 links without sm.
+// A missing sm still means off through v9.
 // v=9 adds 'sm=1' for the salt-based yeast adjustment. Earlier versions could
 // never opt in, so even an explicit 'sm' on an older link must be ignored.
 // v=8 adds 'nf' (no fridge): 'nf=1' keeps the whole ferment on the counter,
@@ -100,10 +102,10 @@ export function encodeInputs(inputs: SerializableInputs, ui?: { mode: UiMode }):
 	params.set(KEYS_V4.ballWeight, String(inputs.ballWeight));
 	params.set(KEYS_V4.hydration, String(inputs.hydration));
 	params.set(KEYS_V4.saltPercent, String(inputs.saltPercent));
-	// Keep the choice even when the current bake window makes it inactive.
-	if (inputs.saltAdjustment) params.set(KEYS_V4.saltAdjustment, '1');
-	// Omit the optional ingredients when absent so default recipes still
-	// produce short URLs identical to the v=2 era (modulo the version bump).
+	// A cached v9 app reads a missing sm as off. Write both choices explicitly
+	// so it gives the same dose, even if the adjustment is currently paused.
+	params.set(KEYS_V4.saltAdjustment, inputs.saltAdjustment ? '1' : '0');
+	// Omit absent optional ingredients to keep the query compact.
 	if (inputs.oilPercent > 0) params.set(KEYS_V4.oilPercent, String(inputs.oilPercent));
 	if (inputs.sugarPercent > 0) params.set(KEYS_V4.sugarPercent, String(inputs.sugarPercent));
 	params.set(KEYS_V4.yeastType, YEAST_CODES[inputs.yeastType]);
@@ -284,10 +286,11 @@ function decode(params: URLSearchParams): Partial<SerializableInputs> {
 	// autolyse off, dropped the flour and changed the schedule and yeast weight.
 	const version = parseVersion(params.get(VERSION_KEY));
 
-	// Require one unambiguous opt-in. An absent, invalid or repeated flag
-	// explicitly clears the choice, including when applying a saved recipe.
+	// Only the missing flag changed meaning in v10. Keep accepting v9's
+	// explicit '1'; malformed or repeated flags still leave adjustment off.
 	const sm = params.getAll(KEYS_V4.saltAdjustment);
-	out.saltAdjustment = version >= 9 && sm.length === 1 && sm[0] === '1';
+	out.saltAdjustment =
+		sm.length === 0 ? version >= 10 : version >= 9 && sm.length === 1 && sm[0] === '1';
 
 	// Autolyse: 'al=0' is the expert opt-out, any other value means on. When the
 	// key is absent we version-gate the default — v ≥ 5 links were computed with

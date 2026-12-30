@@ -449,7 +449,8 @@
 						yeastPercent={form.schedule.yeastPercent}
 						flourW={form.flourW}
 					/>
-					{#if form.saltAdjustment}
+					<!-- The editor explains paused settings. Only annotate a dose that changed. -->
+					{#if form.schedule.saltAdjustment && form.schedule.saltAdjustment.factor !== 1}
 						<p class="text-ink mt-3 text-sm font-medium">
 							<SaltAdjustmentNote schedule={form.schedule} saltPercent={form.inputs.saltPercent} />
 						</p>
