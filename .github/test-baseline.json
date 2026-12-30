@@ -50,7 +50,7 @@
 		}
 	},
 	"e2e": {
-		"total": 237,
+		"total": 238,
 		"files": {
 			"announcements.spec.ts": 5,
 			"ask-flow.spec.ts": 5,
@@ -70,7 +70,7 @@
 			"pwa.spec.ts": 10,
 			"recipe-collections.spec.ts": 8,
 			"recipe-output.spec.ts": 20,
-			"reminders.spec.ts": 12,
+			"reminders.spec.ts": 13,
 			"reset-device.spec.ts": 4,
 			"salt-adjustment.spec.ts": 5,
 			"save-recipe.spec.ts": 2,
