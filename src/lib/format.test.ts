@@ -13,6 +13,7 @@ import {
 	formatShortDate,
 	formatTemperature,
 	formatTime,
+	formatYeastGrams,
 	toDatePart,
 	toTimePart
 } from './format';
@@ -101,6 +102,32 @@ describe('formatGrams', () => {
 		// Intl rounds the decimal value, so the yeast row now says 0.05 g. The
 		// only figure in the app this can reach is a yeast weight under 1 g.
 		expect(formatGrams(0.045)).toBe('0.05 g');
+	});
+});
+
+describe('formatYeastGrams', () => {
+	it.each(['fresh', 'instant', 'active-dry'] as const)(
+		'keeps hundredths for %s yeast until the unrounded weight reaches 10 g',
+		(type) => {
+			expect(formatYeastGrams(0.045, type, 'en')).toBe('0.05 g');
+			expect(formatYeastGrams(1, type, 'en')).toBe('1.00 g');
+			expect(formatYeastGrams(9.99, type, 'en')).toBe('9.99 g');
+			expect(formatYeastGrams(9.999, type, 'en')).toBe('10.00 g');
+			expect(formatYeastGrams(10, type, 'en')).toBe('10 g');
+			expect(formatYeastGrams(10.6, type, 'en')).toBe('11 g');
+		}
+	);
+
+	it('distinguishes the two 2.5% salt doses that both rounded to 1.9 g', () => {
+		expect(formatYeastGrams(1.946, 'fresh', 'de')).toBe('1,95 g');
+		expect(formatYeastGrams(1.888, 'fresh', 'de')).toBe('1,89 g');
+		expect(formatYeastGrams(1.2, 'instant', 'fr')).toBe('1,20\u202fg');
+	});
+
+	it('keeps the ordinary ingredient precision for sourdough starter', () => {
+		expect(formatYeastGrams(0.123, 'sourdough', 'it')).toBe('0,12 g');
+		expect(formatYeastGrams(1.946, 'sourdough', 'nl')).toBe('1,9 g');
+		expect(formatYeastGrams(10, 'sourdough', 'en')).toBe('10 g');
 	});
 });
 

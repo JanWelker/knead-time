@@ -4,6 +4,7 @@ import {
 	clearRemindersFingerprint,
 	loadRemindersFingerprint,
 	REMINDERS_STORAGE_KEY,
+	sameReminderRecipe,
 	saveRemindersFingerprint
 } from './stored';
 
@@ -24,6 +25,18 @@ describe('the reminders fingerprint', () => {
 		expect(loadRemindersFingerprint(makeStorage())).toBeNull();
 		expect(loadRemindersFingerprint(makeStorage({ [REMINDERS_STORAGE_KEY]: '' }))).toBeNull();
 		expect(loadRemindersFingerprint(null)).toBeNull();
+	});
+
+	it.each([7, 8])('keeps v%i reminders current until the recipe itself changes', (version) => {
+		// A literal comparison makes a schema upgrade look like a recipe edit.
+		const original = `v=${version}&n=6&s=2&y=f`;
+		const shared = 'v=9&n=6&s=2&y=f';
+		expect(sameReminderRecipe(original, shared)).toBe(true);
+		expect(sameReminderRecipe(shared, shared)).toBe(true);
+		expect(sameReminderRecipe(original, 'v=9&n=6&s=2&sm=1&y=f')).toBe(false);
+		expect(sameReminderRecipe(original, 'v=9&n=6&s=2&y=f&nf=1')).toBe(false);
+		expect(sameReminderRecipe(original, 'v=9&n=6&s=3&y=f')).toBe(false);
+		expect(sameReminderRecipe(original, 'v=10&n=6&s=2&y=f')).toBe(false);
 	});
 
 	it('survives a blocked storage', () => {

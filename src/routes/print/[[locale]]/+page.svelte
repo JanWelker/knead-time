@@ -22,6 +22,7 @@
 	import { qrCode } from '#lib/qr.js';
 	import { stepDescription, stepIngredients, stepTitle } from '#lib/stepCopy.js';
 	import { yeastLabel as yeastTypeLabelFor } from '#lib/components/recipeLabels.js';
+	import SaltAdjustmentNote from '#lib/components/SaltAdjustmentNote.svelte';
 
 	// Locale lives in the URL path so each language can ship its own prerendered
 	// HTML; the root layout skips its navigator-based detection on this route.
@@ -370,6 +371,9 @@
 					</section>
 				{/each}
 			</div>
+			{#if schedule.saltAdjustment}
+				<p><SaltAdjustmentNote {schedule} saltPercent={inputs.saltPercent} /></p>
+			{/if}
 		</div>
 	</header>
 

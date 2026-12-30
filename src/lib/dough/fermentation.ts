@@ -6,7 +6,7 @@
 //   - Sourdough starter 20% at 22 °C: full ferment in ~8 h
 // Temperature factor follows a Q10 = 2 model (rate doubles every 10 °C).
 
-import type { MixingMethod, YeastType } from './types';
+import type { DoughInputs, FermentMode, MixingMethod, SaltAdjustment, YeastType } from './types';
 
 export const REF_TEMP_C = 22;
 export const Q10 = 2;
@@ -60,6 +60,44 @@ export const PREFERMENT_MAX_HOURS = 24;
 // 1.8 % recipe lost a star for being "extreme" while no warning fired.
 export const YEAST_PCT_LOW = 0.05;
 export const YEAST_PCT_HIGH = 1.5;
+
+// These limits bound only the yeast estimate. Recipe fit uses the AVPN salt
+// band independently. Keep the reference fixed for shared recipes.
+export const SALT_ADJUSTMENT_MIN = 2;
+export const SALT_ADJUSTMENT_MAX = 3.5;
+export const SALT_REFERENCE = 3;
+export const SALT_COEFFICIENT = 5;
+
+export function saltAdjustmentFor(
+	inputs: DoughInputs,
+	mode: FermentMode,
+	feasible: boolean
+): SaltAdjustment | null {
+	// All the yeast in a biga/poolish recipe goes into the unsalted pre-dough.
+	// Changing the dose for the final mix would change its maturation too.
+	if (
+		!inputs.saltAdjustment ||
+		!feasible ||
+		mode !== 'room' ||
+		inputs.yeastType === 'sourdough' ||
+		inputs.preFerments.length > 0 ||
+		inputs.oilPercent > 0 ||
+		inputs.sugarPercent > 0
+	)
+		return null;
+
+	// Japi's 1 + (grams of salt per litre of water) / 200, relative to the
+	// same hydration at 3% salt. In baker's percentages the coefficient is
+	// 1000 / 200. Only this estimate uses the bounded salt percentage.
+	const saltPercent = Math.min(
+		SALT_ADJUSTMENT_MAX,
+		Math.max(SALT_ADJUSTMENT_MIN, inputs.saltPercent)
+	);
+	const factor =
+		(inputs.hydration + SALT_COEFFICIENT * saltPercent) /
+		(inputs.hydration + SALT_COEFFICIENT * SALT_REFERENCE);
+	return { saltPercent, factor };
+}
 
 export function temperatureFactor(tempC: number): number {
 	return Math.pow(Q10, (tempC - REF_TEMP_C) / 10);
@@ -125,15 +163,19 @@ function equivalentHoursAtRef(phases: FermentPhase[]): number {
 	return phases.reduce((sum, p) => sum + p.hours * temperatureFactor(p.tempC), 0);
 }
 
-// The one yeast solve: enough carrier mass to reach TARGET_UNITS_FRESH over
-// the given phases, converted to the carrier's gram scale at the end.
+// Solve in fresh-equivalent percent, adjust once for salt where applicable,
+// then convert to the carrier's gram scale.
 // Equivalent hours can hit 0 when the window is so short that every
 // fermentation phase shrinks to nothing — the schedule is already infeasible
 // in that case, so callers see the warning rather than an Infinity %.
-export function yeastPercentForPhases(yeastType: YeastType, phases: FermentPhase[]): number {
+export function yeastPercentForPhases(
+	yeastType: YeastType,
+	phases: FermentPhase[],
+	saltFactor = 1
+): number {
 	const eq = equivalentHoursAtRef(phases);
 	if (eq <= 0) return 0;
-	return (TARGET_UNITS_FRESH / eq) * yeastMassFactor(yeastType);
+	return (TARGET_UNITS_FRESH / eq) * saltFactor * yeastMassFactor(yeastType);
 }
 
 // Sanity bands and the fit score judge leavening power, not the carrier's

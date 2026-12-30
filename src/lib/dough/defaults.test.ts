@@ -8,6 +8,7 @@ describe('RECIPE_DEFAULTS', () => {
 			ballWeight: 280,
 			hydration: 70,
 			saltPercent: 3,
+			saltAdjustment: false,
 			oilPercent: 0,
 			sugarPercent: 0,
 			yeastType: 'fresh',

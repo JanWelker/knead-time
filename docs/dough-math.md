@@ -18,11 +18,29 @@ Every fermentation phase contributes to one equivalent-hours sum that solves for
 
 The model always solves in fresh-equivalent percent and converts to the carrier's mass at the end: fresh 1, instant ⅓, active-dry 0.4, sourdough 100. The AVPN disciplinare gives one dry yeast at 1:3; instant matches it, active dry keeps 1:2.5 on purpose. Sanity warnings about tiny or huge yeast amounts are judged in fresh-equivalent terms, so a sourdough recipe is not flagged for its raw percentage. The band is 0.05–1.5 % fresh-equivalent, and it is one constant pair (`YEAST_PCT_LOW` / `YEAST_PCT_HIGH` in `fermentation.ts`) read by both the warnings and the fit score's `yeast-extreme` factor, so the score never deducts where no warning shows.
 
+### Experimental salt adjustment
+
+The optional adjustment uses the salt term from [Calcolapizza's Japi formula](https://github.com/Rafbor42/RafCalc/blob/fc817d5fbc79828e55012ac42b956f6bb1b088da/README.md#L96-L109). The coefficient comes from another calculator and still needs comparison bakes. The experiment is off by default.
+
+It applies to direct room-temperature dough with fresh, instant or active dry yeast and no oil or sugar. Any feasible window (at least 3 h from start to bake) qualifies, including 16 h or more with **no fridge** set. Biga and poolish take all the yeast before the salt goes in, so changing the dose would also change the unsalted pre-ferment. Cold fermentation and sourdough also keep the original calculation.
+
+Let `H` and `S` be grams of water and salt per 100 g flour. Japi's multiplier is `1 + C/200`, where `C ≈ 1000 × S/H` is grams of salt per litre of water. Divide by the multiplier at 3 % salt and the same hydration to preserve the default dose:
+
+```text
+S' = min(3.5, max(2, S))
+R  = (H + 5 × S') / (H + 15)
+fresh yeast % = (1.6 / equivalent hours at 22 °C) × R
+```
+
+`R` is 1 when the option is off or paused. With zero equivalent hours the yeast dose remains zero. Apply the factor once, before converting to the chosen yeast and calculating ingredient weights. Only `R` limits salt to 2–3.5 %. Mass balance uses the actual `S`, and the fit score judges it against the AVPN band of 2.2–3.75 %. The time budget and temperatures stay fixed.
+
+**Example:** Six 280 g balls, 70 % hydration, 2 % salt and 22 °C. A 9 h 15 min window with autolyse and a spiral mixer leaves 8 hours of fermentation. `R = 80/85`, so fresh yeast goes from 0.2 % to about 0.1882 % of flour, or **1.95 g to 1.84 g** for the batch. All calculations use unrounded values.
+
 ## Cold or room
 
 The switch is deterministic on available time, measured **after reserving the longest pre-ferment**: with **16 h or more** left between the pre-ferment's end and the bake the dough cold-ferments (a 20 h window with a 12 h poolish leaves 8 h and stays on the counter). With **no fridge** set there is no switch: every window ferments at room temperature however long it is, the way the AVPN disciplinare's 12–24 h dough does, and the fridge temperature and the cold ball proof are not used. The cold schedule has a fixed shape: prep → 30 min autolyse rest (the default; skipped under a pre-ferment or the expert opt-out) → mix → 1 h room bulk → long fridge bulk → divide → 4 h final proof → bake. That final proof is one phase, `COLD_FINAL_PROOF_MIN = 240`: the balls come out of the fridge and sit on the counter until the bake, one "balls resting" step to the baker rather than a warm-up and a proof. Both legs were at room temperature anyway, so folding them together moved no equivalent hours.
 
-Below 16 h the dough ferments at room temperature. After the fixed hands-on minutes are taken out, a third of what remains goes to the final proof, **capped at 90 minutes**, and the rest is bulk — so the split is 2:1 only for the shortest windows and a 12 h room window is about 6:1. In either mode the yeast percentage is then chosen so the actual ferment-unit total matches the target.
+Below 16 h the dough ferments at room temperature. After the fixed hands-on minutes are taken out, a third of what remains goes to the final proof, **capped at 90 minutes**, and the rest is bulk — so the split is 2:1 only for the shortest windows and a 12 h room window is about 6:1. In either mode the base yeast percentage is chosen to match the target before any salt adjustment.
 
 With the **cold ball proof** option the variable cold leg moves after divide: the balls ripen in the fridge and temper on the counter. Same leg length and temperature, so prep lands on the same minute and the yeast solve is untouched.
 

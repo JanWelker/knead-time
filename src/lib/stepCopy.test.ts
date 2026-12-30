@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { computeSchedule } from './dough/schedule';
 import { defaultInputs, findStep } from './dough/testFixtures';
 import type { DoughInputs, PreFermentType, YeastType } from './dough/types';
-import { formatGrams } from './format';
+import { formatGrams, formatYeastGrams } from './format';
 import { LOCALES, MESSAGES } from './i18n/messages';
+import { ingredientSections } from './ingredientRows';
+import { reminderBody } from './push/reminders';
 import {
 	stepDescription,
 	stepDetail,
@@ -181,6 +183,8 @@ describe('stepDescription — prep / mix method copy', () => {
 	it('lists each pre-dough on its own preferment-mix step with its own amounts', () => {
 		const r = computeSchedule(
 			prefermentInputs('biga', {
+				// Both portions need to exceed 1 g to expose a missing hundredth.
+				pizzaCount: 30,
 				preFerments: [
 					{ type: 'biga', flourPercent: 30 },
 					{ type: 'poolish', flourPercent: 20 }
@@ -193,8 +197,8 @@ describe('stepDescription — prep / mix method copy', () => {
 		const [bigaIng, poolishIng] = r.ingredients.preFerments;
 		expect(bigaList[0].amount).toBe(formatGrams(bigaIng.flour));
 		expect(poolishList[0].amount).toBe(formatGrams(poolishIng.flour));
-		expect(bigaList[2].amount).toBe(formatGrams(bigaIng.yeast));
-		expect(poolishList[2].amount).toBe(formatGrams(poolishIng.yeast));
+		expect(bigaList[2].amount).toBe(formatYeastGrams(bigaIng.yeast, r.yeastType, 'en'));
+		expect(poolishList[2].amount).toBe(formatYeastGrams(poolishIng.yeast, r.yeastType, 'en'));
 	});
 });
 
@@ -266,7 +270,7 @@ describe('stepIngredients — weighed amounts', () => {
 		const list = stepIngredients(findStep(r, 'prep'), MESSAGES.en, r);
 		expect(list.map((i) => i.name)).toEqual(['Flour', 'Water', 'Salt', 'Fresh yeast']);
 		expect(list[0]).toEqual({ amount: formatGrams(r.ingredients.flour), name: 'Flour' });
-		expect(list[3].amount).toBe(formatGrams(r.ingredients.yeast));
+		expect(list[3].amount).toBe('3.04 g');
 	});
 
 	it('lists nothing for the no-preferment mix step — everything was weighed at prep', () => {
@@ -301,8 +305,9 @@ describe('stepIngredients — weighed amounts', () => {
 		const r = computeSchedule(prefermentInputs('poolish'));
 		const list = stepIngredients(findStep(r, 'preferment-mix'), MESSAGES.en, r);
 		expect(list.map((i) => i.name)).toEqual(['Flour', 'Water', 'Fresh yeast']);
-		expect(list[0].amount).toBe(formatGrams(r.ingredients.preFerments[0].flour));
-		expect(list[2].amount).toBe(formatGrams(r.ingredients.preFerments[0].yeast));
+		const [poolish] = r.ingredients.preFerments;
+		expect(list[0].amount).toBe(formatGrams(poolish.flour));
+		expect(list[2].amount).toBe(formatYeastGrams(poolish.yeast, r.yeastType, 'en'));
 	});
 
 	it('appends an oil row to prep when oilPercent > 0, without repeating it at mix', () => {
@@ -347,6 +352,44 @@ describe('stepIngredients — weighed amounts', () => {
 });
 
 describe('weights in the language the step is read in', () => {
+	// Ordinary recipes must be comparable with the salt trial. Use enough
+	// dough for the dry yeast to land above 1 g too, where tenths hid changes.
+	it.each([
+		{ yeastType: 'fresh', pizzaCount: 6, autolyse: true, expected: '1,95 g' },
+		{ yeastType: 'instant', pizzaCount: 12, autolyse: false, expected: '1,22 g' },
+		{ yeastType: 'active-dry', pizzaCount: 12, autolyse: false, expected: '1,47 g' }
+	] as const)(
+		'keeps $yeastType yeast identical on the ticket, step, calendar and reminder',
+		({ yeastType, pizzaCount, autolyse, expected }) => {
+			const recipe = defaultInputs({
+				startAt: new Date('2026-05-12T09:45:00Z'),
+				saltPercent: 2.5,
+				yeastType,
+				pizzaCount,
+				autolyse
+			});
+			const s = computeSchedule(recipe);
+			const [ticket] = ingredientSections(
+				s.ingredients,
+				yeastType,
+				s.yeastPercent,
+				recipe.flourW,
+				MESSAGES.de,
+				'de'
+			);
+			const yeast = ticket.rows.at(-1)!;
+			expect(yeast.amount).toBe(expected);
+			const step = findStep(s, autolyse ? 'mix' : 'prep');
+			expect(stepIngredients(step, MESSAGES.de, s, 'de')).toContainEqual({
+				amount: expected,
+				name: yeast.label
+			});
+			const line = `${expected} ${yeast.label}`;
+			expect(stepDetailText(step, MESSAGES.de, s, { locale: 'de' }).split('\n')).toContain(line);
+			expect(reminderBody(step, MESSAGES.de, s, 'de')).toContain(line);
+		}
+	);
+
 	// stepIngredients and stepDescription formatted every weight with the
 	// English decimal point whatever language the step was in, so a German
 	// schedule listed "1.3 g Frischhefe" and told the baker to divide into

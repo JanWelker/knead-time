@@ -49,6 +49,10 @@ export const INFO_SECTIONS: readonly InfoSection[] = [
 		]
 	},
 	{
+		title: 'info_salt_title',
+		parts: [text('info_salt_body'), formula('R = (H + 5 · S) / (H + 5 · 3)')]
+	},
+	{
 		title: 'info_preferment_title',
 		parts: [
 			text('info_preferment_body'),

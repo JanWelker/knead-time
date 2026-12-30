@@ -94,6 +94,8 @@ export interface Messages {
 		info_units_sourdough: string;
 		info_units_solve: string;
 		info_units_carriers: string;
+		info_salt_title: string;
+		info_salt_body: string;
 		info_preferment_title: string;
 		info_preferment_body: string;
 		info_preferment_biga: string;
@@ -132,6 +134,11 @@ export interface Messages {
 		hydration: string;
 		hydration_help: string;
 		salt: string;
+		saltAdjustment_toggle: string;
+		saltAdjustment_help: string;
+		saltAdjustment_inactive: string;
+		saltAdjustment_active: string;
+		saltAdjustment_capped: string;
 		oil: string;
 		oil_help: string;
 		sugar: string;
@@ -532,6 +539,9 @@ const en: Messages = {
 			'Yeast percent solves the target. Shared phases (bulk, proof) have w = 1; a pre-ferment leg counts only for the yeast fraction it carries — its share of the pre-fermented flour:',
 		info_units_carriers:
 			'The solve is in fresh-yeast terms; the chosen carrier converts by mass at the end: instant dry ≈ one third, active dry ≈ 0.4×, sourdough starter ≈ 100× of the fresh amount.',
+		info_salt_title: 'How salt affects the yeast dose',
+		info_salt_body:
+			'This experimental adjustment is off by default. It uses the Japi formula to estimate how much yeast you need based on the salt concentration in the water. It applies only to doughs with fresh or dry yeast and no pre-ferment, oil or sugar. Allow at least 3 hours from start to bake, all at room temperature. Hydration (H) and salt (S) are percentages of flour weight. Only the calculation of R limits S to 2–3.5%. At 3% salt, R is 1 at any hydration. Knead Time multiplies the calculated yeast percentage by R once before working out the ingredient weights. The schedule stays the same.',
 		info_preferment_title: 'Pre-ferment as a fermentation phase',
 		info_preferment_body:
 			"Biga and poolish aren't decorative — each adds its own phase to the equivalent-hours sum, so yeast % drops to compensate. Enabled together they mature in parallel, both ending at prep, and each leg is weighted by its flour share. Reference loads at 22 °C:",
@@ -586,6 +596,14 @@ const en: Messages = {
 		hydration: 'Hydration (%)',
 		hydration_help: 'Water as a percentage of flour weight.',
 		salt: 'Salt (% of flour)',
+		saltAdjustment_toggle: 'Adjust yeast for salt (experimental)',
+		saltAdjustment_help:
+			'Salt slows the rise, so less salt calls for less yeast. At 3% salt the dose is unchanged. All step times stay fixed.',
+		saltAdjustment_inactive:
+			'Salt adjustment paused. Allow at least 3 hours from start to bake, all at room temperature. Use fresh or dry yeast and no pre-ferment, oil or sugar.',
+		saltAdjustment_active: 'Experimental salt adjustment: {amount} of yeast.',
+		saltAdjustment_capped:
+			'Only the adjustment is capped at {limit}; the recipe keeps your salt percentage.',
 		oil: 'Oil (% of flour)',
 		oil_help: 'Olive oil or similar. 0 % for a Neapolitan dough; 2–5 % for enriched styles.',
 		sugar: 'Sugar (% of flour)',
@@ -828,7 +846,8 @@ const en: Messages = {
 		fresh_yeast_inline: 'fresh yeast',
 		sourdough_starter_inline: 'sourdough starter',
 		total: 'Total dough',
-		scale_hint: 'Amounts this small need a 0.1 g scale — or weigh 10× the amount and use a tenth.',
+		scale_hint:
+			'For small amounts, use a scale that reads to 0.01 g — or weigh 10× the amount and use a tenth.',
 		preFerment_heading_biga: 'Biga (pre-dough)',
 		preFerment_heading_poolish: 'Poolish (pre-dough)',
 		preFerment_help: 'Mix the day before, leave at room temperature overnight.',
@@ -928,7 +947,7 @@ const en: Messages = {
 			'Not enough time. Pick a later moment or accept that the dough will be underproofed.',
 		too_cold: 'Kitchen looks chilly — fermentation will be sluggish at this temperature.',
 		too_warm: 'Kitchen looks hot — dough may overproof. Watch it closely.',
-		yeast_tiny: 'Yeast is tiny — measure carefully (a kitchen scale that reads 0.1 g helps).',
+		yeast_tiny: 'Very little yeast — measure carefully (a scale that reads to 0.01 g helps).',
 		yeast_large: 'Yeast is unusually high — double-check the inputs.',
 		flour_window_long:
 			'Longer than this flour’s strength tolerates — the gluten may break down before you bake.',
@@ -1102,6 +1121,9 @@ const de: Messages = {
 			'Der Hefe-Anteil löst die Zielgleichung. Gemeinsame Phasen (Stockgare, Stückgare) haben w = 1; eine Vorteig-Phase zählt nur für den Hefe-Anteil, den sie trägt — ihren Anteil am Vorteig-Mehl:',
 		info_units_carriers:
 			'Gelöst wird in Frischhefe-Einheiten; der gewählte Träger wird am Ende in Masse umgerechnet: Trockenhefe (instant) ≈ ein Drittel, aktive Trockenhefe ≈ 0,4×, Sauerteig-Anstellgut ≈ 100× der Frischhefemenge.',
+		info_salt_title: 'Wie Salz die Hefemenge beeinflusst',
+		info_salt_body:
+			'Die experimentelle Anpassung ist standardmäßig ausgeschaltet. Mit der Japi-Formel schätzt Knead Time anhand der Salzkonzentration im Wasser, wie viel Hefe du brauchst. Das gilt nur für Teige mit Frisch- oder Trockenhefe ohne Vorteig, Öl oder Zucker. Vom Start bis zum Backen müssen mindestens 3 Stunden vergehen, durchgehend bei Raumtemperatur. Hydration (H) und Salzanteil (S) sind in Prozent des Mehlgewichts angegeben. Nur für die Berechnung von R wird S auf 2–3,5 % begrenzt. Bei 3 % Salz ist R unabhängig von der Hydration gleich 1. Knead Time multipliziert den berechneten Hefeanteil einmal mit R und berechnet dann die Zutatenmengen. Der Zeitplan bleibt gleich.',
 		info_preferment_title: 'Vorteig als eigene Gärphase',
 		info_preferment_body:
 			'Biga und Poolish sind keine Deko — jeder bringt seine eigene Phase in die Äquivalentstundensumme ein, sodass der Hefe-Anteil entsprechend sinkt. Gemeinsam aktiviert reifen sie parallel und enden beide beim Vorbereiten; jede Phase wird mit ihrem Mehlanteil gewichtet. Referenzwerte bei 22 °C:',
@@ -1156,6 +1178,14 @@ const de: Messages = {
 		hydration: 'Hydration (%)',
 		hydration_help: 'Wasser als Prozentanteil des Mehls.',
 		salt: 'Salz (% vom Mehl)',
+		saltAdjustment_toggle: 'Hefemenge an den Salzgehalt anpassen (experimentell)',
+		saltAdjustment_help:
+			'Salz bremst die Gärung. Mit weniger Salz brauchst du also weniger Hefe. Bei 3 % Salz bleibt die Hefemenge gleich. Die Zeiten ändern sich nicht.',
+		saltAdjustment_inactive:
+			'Anpassung an den Salzgehalt pausiert. Plane vom Start bis zum Backen mindestens 3 Stunden ein, durchgehend bei Raumtemperatur. Verwende Frisch- oder Trockenhefe und keinen Vorteig, kein Öl und keinen Zucker.',
+		saltAdjustment_active: 'Experimentelle Anpassung an den Salzgehalt: {amount} Hefe.',
+		saltAdjustment_capped:
+			'Die Grenze von {limit} gilt nur für die Anpassung; im Rezept bleibt dein Salzanteil unverändert.',
 		oil: 'Öl (% vom Mehl)',
 		oil_help: 'Olivenöl o. ä. 0 % für Neapolitaner; 2–5 % für angereicherte Teige.',
 		sugar: 'Zucker (% vom Mehl)',
@@ -1407,7 +1437,7 @@ const de: Messages = {
 		sourdough_starter_inline: 'Sauerteig',
 		total: 'Gesamtteig',
 		scale_hint:
-			'So kleine Mengen brauchen eine 0,1-g-Waage — oder die zehnfache Menge abwiegen und ein Zehntel davon nehmen.',
+			'Für kleine Mengen nimm eine Feinwaage mit 0,01 g Auflösung — oder wiege die zehnfache Menge ab und nimm ein Zehntel davon.',
 		preFerment_heading_biga: 'Biga (Vorteig)',
 		preFerment_heading_poolish: 'Poolish (Vorteig)',
 		preFerment_help: 'Am Vorabend ansetzen, über Nacht bei Raumtemperatur reifen lassen.',
@@ -1510,7 +1540,7 @@ const de: Messages = {
 			'Zu wenig Zeit. Wähle einen späteren Zeitpunkt oder akzeptiere, dass der Teig unfertig sein wird.',
 		too_cold: 'Die Küche sieht kühl aus — die Gare wird zäh.',
 		too_warm: 'Die Küche sieht warm aus — Achtung Übergare.',
-		yeast_tiny: 'Sehr wenig Hefe — Feinwaage (0,1 g) hilft.',
+		yeast_tiny: 'Sehr wenig Hefe — eine Feinwaage (0,01 g) hilft.',
 		yeast_large: 'Sehr viel Hefe — kurz die Eingaben prüfen.',
 		flour_window_long:
 			'Länger, als diese Mehlstärke verträgt — das Klebergerüst kann vor dem Backen abbauen.',
@@ -1684,6 +1714,9 @@ const it: Messages = {
 			'La percentuale di lievito risolve il target. Le fasi condivise (puntata, appretto) hanno w = 1; la fase di un preimpasto conta solo per la frazione di lievito che trasporta — la sua quota di farina prefermentata:',
 		info_units_carriers:
 			'Il calcolo è in termini di lievito fresco; il tipo scelto viene convertito in massa alla fine: secco istantaneo ≈ un terzo, secco attivo ≈ 0,4×, lievito madre ≈ 100× della quantità di fresco.',
+		info_salt_title: 'Come il sale influisce sulla dose di lievito',
+		info_salt_body:
+			'Questa correzione sperimentale è disattivata per impostazione predefinita. La formula di Japi stima la dose di lievito in base alla concentrazione di sale nell’acqua. Vale solo per impasti con lievito di birra fresco o secco, senza preimpasto, olio o zucchero. Dall’inizio alla cottura devono passare almeno 3 ore, tutte a temperatura ambiente. L’idratazione (H) e il sale (S) si esprimono in percentuale sul peso della farina. Solo nel calcolo di R si limita S all’intervallo 2–3,5%. Con il 3% di sale, R vale 1 a qualsiasi idratazione. Prima di calcolare il peso degli ingredienti, Knead Time moltiplica per R la percentuale di lievito già calcolata, una sola volta. Gli orari restano gli stessi.',
 		info_preferment_title: 'Preimpasto come fase di lievitazione',
 		info_preferment_body:
 			'Biga e poolish non sono decorativi — ognuno aggiunge la propria fase alla somma di ore-equivalenti, quindi la percentuale di lievito scende di conseguenza. Attivati insieme maturano in parallelo, terminando entrambi alla preparazione; ogni fase è pesata per la sua quota di farina. Carichi di riferimento a 22 °C:',
@@ -1738,6 +1771,14 @@ const it: Messages = {
 		hydration: 'Idratazione (%)',
 		hydration_help: 'Acqua in percentuale sulla farina.',
 		salt: 'Sale (% sulla farina)',
+		saltAdjustment_toggle: 'Regola la dose di lievito in base al sale (sperimentale)',
+		saltAdjustment_help:
+			'Il sale rallenta la lievitazione, quindi con meno sale serve meno lievito. Al 3% di sale la dose non cambia. Gli orari restano gli stessi.',
+		saltAdjustment_inactive:
+			'Correzione in base al sale sospesa. Servono almeno 3 ore dall’inizio alla cottura, tutte a temperatura ambiente, con lievito di birra fresco o secco e senza preimpasto, olio o zucchero.',
+		saltAdjustment_active: 'Correzione sperimentale in base al sale: {amount} di lievito.',
+		saltAdjustment_capped:
+			'La correzione si ferma al {limit}; la ricetta mantiene la percentuale di sale che hai scelto.',
 		oil: 'Olio (% sulla farina)',
 		oil_help: 'Olio di oliva o simile. 0 % per una napoletana; 2–5 % per impasti arricchiti.',
 		sugar: 'Zucchero (% sulla farina)',
@@ -1990,7 +2031,7 @@ const it: Messages = {
 		sourdough_starter_inline: 'lievito madre',
 		total: 'Impasto totale',
 		scale_hint:
-			'Quantità così piccole richiedono una bilancia da 0,1 g — oppure pesare 10 volte la quantità e usarne un decimo.',
+			'Per dosi così piccole usa una bilancia di precisione da 0,01 g oppure pesa dieci volte la dose e usane un decimo.',
 		preFerment_heading_biga: 'Biga (preimpasto)',
 		preFerment_heading_poolish: 'Poolish (preimpasto)',
 		preFerment_help: 'Da preparare il giorno prima e lasciar maturare a temperatura ambiente.',
@@ -2093,7 +2134,7 @@ const it: Messages = {
 			'Tempo insufficiente. Scegli un orario più tardi o accetta un impasto poco lievitato.',
 		too_cold: 'La cucina è fresca — la lievitazione sarà pigra.',
 		too_warm: 'La cucina è calda — attenzione alla sovramaturazione.',
-		yeast_tiny: 'Lievito minimo — usa una bilancia precisa (0,1 g).',
+		yeast_tiny: 'Pochissimo lievito — usa una bilancia di precisione (0,01 g).',
 		yeast_large: 'Quantità di lievito alta — ricontrolla i dati.',
 		flour_window_long:
 			'Più lunga di quanto regga questa farina — il glutine può cedere prima della cottura.',
@@ -2267,6 +2308,9 @@ const fr: Messages = {
 			"Le pourcentage de levure résout la cible. Les phases communes (pointage, apprêt) ont w = 1 ; la phase d'un pré-ferment ne compte que pour la fraction de levure qu'elle porte — sa part de la farine préfermentée :",
 		info_units_carriers:
 			'Le calcul se fait en équivalent levure fraîche ; le type choisi est converti en masse à la fin : sèche instantanée ≈ un tiers, sèche active ≈ 0,4×, levain ≈ 100× de la quantité de levure fraîche.',
+		info_salt_title: 'L’effet du sel sur la dose de levure',
+		info_salt_body:
+			'Cet ajustement expérimental est désactivé par défaut. Il s’appuie sur la formule de Japi pour estimer la dose de levure en fonction de la concentration en sel de l’eau. Il s’applique uniquement aux pâtes à la levure fraîche ou sèche, sans pré-ferment, huile ni sucre. Comptez au moins 3 h du début à l’enfournement, le tout à température ambiante. L’hydratation (H) et la teneur en sel (S) s’expriment en pourcentage du poids de la farine. Seul le calcul de R limite S à une valeur comprise entre 2 et 3,5 %. À 3 % de sel, R vaut 1 quelle que soit l’hydratation. Avant de déterminer le poids des ingrédients, Knead Time multiplie une seule fois par R le pourcentage de levure déjà calculé. Les horaires restent les mêmes.',
 		info_preferment_title: 'Pré-ferment comme phase de fermentation',
 		info_preferment_body:
 			"La biga et le poolish ne sont pas décoratifs — chacun ajoute sa propre phase à la somme d'heures-équivalentes, donc le pourcentage de levure baisse en conséquence. Activés ensemble, ils mûrissent en parallèle et se terminent tous deux à la préparation ; chaque phase est pondérée par sa part de farine. Charges de référence à 22 °C :",
@@ -2321,6 +2365,14 @@ const fr: Messages = {
 		hydration: 'Hydratation (%)',
 		hydration_help: 'Eau en pourcentage de la farine.',
 		salt: 'Sel (% de farine)',
+		saltAdjustment_toggle: 'Ajuster la dose de levure selon la teneur en sel (expérimental)',
+		saltAdjustment_help:
+			'Le sel ralentit la pousse : avec moins de sel, il faut moins de levure. À 3 % de sel, la dose reste la même. Les horaires ne changent pas.',
+		saltAdjustment_inactive:
+			'Ajustement selon la teneur en sel en pause. Comptez au moins 3 h du début à l’enfournement, le tout à température ambiante. Utilisez de la levure fraîche ou sèche, sans pré-ferment, huile ni sucre.',
+		saltAdjustment_active: 'Ajustement expérimental selon la teneur en sel : {amount} de levure.',
+		saltAdjustment_capped:
+			'La limite de {limit} vaut uniquement pour l’ajustement ; la recette garde le pourcentage de sel choisi.',
 		oil: 'Huile (% de farine)',
 		oil_help:
 			"Huile d'olive ou similaire. 0 % pour une napolitaine ; 2–5 % pour les pâtes enrichies.",
@@ -2577,7 +2629,7 @@ const fr: Messages = {
 		sourdough_starter_inline: 'levain',
 		total: 'Pâte totale',
 		scale_hint:
-			"Des quantités aussi petites demandent une balance au 0,1 g — ou pesez 10 fois la quantité et n'en utilisez qu'un dixième.",
+			'Pour de si petites quantités, utilisez une balance précise à 0,01 g près ou pesez dix fois la dose et prenez-en un dixième.',
 		preFerment_heading_biga: 'Biga (pré-ferment)',
 		preFerment_heading_poolish: 'Poolish (pré-ferment)',
 		preFerment_help: 'À préparer la veille, laisser maturer la nuit à température ambiante.',
@@ -2680,7 +2732,7 @@ const fr: Messages = {
 			'Pas assez de temps. Choisissez un moment plus tardif ou acceptez une pâte sous-fermentée.',
 		too_cold: 'Cuisine fraîche — la fermentation sera lente à cette température.',
 		too_warm: 'Cuisine chaude — la pâte risque la sur-fermentation. Surveillez-la.',
-		yeast_tiny: 'Très peu de levure — pesez précisément (une balance au 0,1 g aide).',
+		yeast_tiny: 'Très peu de levure — utilisez une balance précise à 0,01 g près.',
 		yeast_large: 'Quantité de levure inhabituelle — vérifiez les valeurs.',
 		flour_window_long:
 			'Plus longue que cette farine ne le supporte — le gluten risque de se dégrader avant la cuisson.',
@@ -2856,6 +2908,9 @@ const nl: Messages = {
 			'Het gistpercentage lost het doel op. Gedeelde fasen (bulkrijs, narijs) hebben w = 1; de fase van een voordeeg telt alleen voor de gistfractie die het draagt — zijn aandeel in de voordeegbloem:',
 		info_units_carriers:
 			'Er wordt gerekend in verse-gist-termen; het gekozen type wordt aan het einde omgerekend naar massa: instant gedroogd ≈ een derde, actief gedroogd ≈ 0,4×, zuurdesem ≈ 100× van de verse hoeveelheid.',
+		info_salt_title: 'Hoe zout de hoeveelheid gist beïnvloedt',
+		info_salt_body:
+			'Deze experimentele aanpassing staat standaard uit. Met de formule van Japi schat Knead Time hoeveel gist je nodig hebt op basis van de zoutconcentratie in het water. Dit geldt alleen voor deeg met verse of gedroogde gist, zonder voordeeg, olie of suiker. Tussen de start en het bakken moet minstens 3 uur zitten. Het deeg blijft op kamertemperatuur. Hydratatie (H) en zout (S) zijn percentages van het bloemgewicht. Alleen bij de berekening van R begrenst Knead Time S op 2–3,5%. Bij 3% zout is R altijd 1, ongeacht de hydratatie. Knead Time vermenigvuldigt het berekende gistpercentage één keer met R en berekent daarna het gewicht van de ingrediënten. Het schema blijft gelijk.',
 		info_preferment_title: 'Voordeeg als fermentatiefase',
 		info_preferment_body:
 			'Biga en poolish zijn niet decoratief — elk voegt zijn eigen fase toe aan de som van equivalente uren, waardoor het gistpercentage navenant daalt. Samen ingeschakeld rijpen ze parallel en eindigen beide bij het voorbereiden; elke fase wordt gewogen naar zijn bloemaandeel. Referentiebelasting bij 22 °C:',
@@ -2910,6 +2965,14 @@ const nl: Messages = {
 		hydration: 'Hydratatie (%)',
 		hydration_help: 'Water als percentage van de bloem.',
 		salt: 'Zout (% van bloem)',
+		saltAdjustment_toggle: 'Hoeveelheid gist aanpassen aan het zoutgehalte (experimenteel)',
+		saltAdjustment_help:
+			'Zout remt de rijs. Met minder zout heb je dus minder gist nodig. Bij 3% zout blijft de hoeveelheid gist gelijk. De tijden veranderen niet.',
+		saltAdjustment_inactive:
+			'Aanpassing aan het zoutgehalte gepauzeerd. Reken op minstens 3 uur van de start tot het bakken, steeds op kamertemperatuur. Gebruik verse of gedroogde gist en geen voordeeg, olie of suiker.',
+		saltAdjustment_active: 'Experimentele aanpassing aan het zoutgehalte: {amount} gist.',
+		saltAdjustment_capped:
+			'De grens van {limit} geldt alleen voor de aanpassing; je recept houdt het gekozen zoutpercentage.',
 		oil: 'Olie (% van bloem)',
 		oil_help: 'Olijfolie o.i.d. 0 % voor Napolitaans; 2–5 % voor verrijkt deeg.',
 		sugar: 'Suiker (% van bloem)',
@@ -3161,7 +3224,7 @@ const nl: Messages = {
 		sourdough_starter_inline: 'zuurdesem',
 		total: 'Totaal deeg',
 		scale_hint:
-			'Zulke kleine hoeveelheden vragen een weegschaal met 0,1 g — of weeg 10× de hoeveelheid af en gebruik een tiende.',
+			'Gebruik voor kleine hoeveelheden een weegschaal die tot op 0,01 g nauwkeurig weegt, of weeg tien keer zoveel af en gebruik een tiende.',
 		preFerment_heading_biga: 'Biga (voordeeg)',
 		preFerment_heading_poolish: 'Poolish (voordeeg)',
 		preFerment_help: "De dag ervoor mengen, 's nachts op kamertemperatuur laten rijpen.",
@@ -3260,8 +3323,7 @@ const nl: Messages = {
 		too_short: 'Niet genoeg tijd. Kies een later moment of accepteer dat het deeg ondergerezen is.',
 		too_cold: 'Keuken oogt fris — fermentatie zal traag zijn bij deze temperatuur.',
 		too_warm: 'Keuken oogt warm — deeg kan overgaar worden. Houd het in de gaten.',
-		yeast_tiny:
-			'Heel weinig gist — weeg nauwkeurig (een keukenweegschaal die 0,1 g afleest helpt).',
+		yeast_tiny: 'Heel weinig gist — weeg tot op 0,01 g nauwkeurig.',
 		yeast_large: 'Ongebruikelijk veel gist — controleer de invoer.',
 		flour_window_long:
 			'Langer dan deze meelsterkte verdraagt — het gluten kan afbreken voor je bakt.',

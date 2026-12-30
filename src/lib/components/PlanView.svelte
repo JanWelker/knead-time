@@ -13,6 +13,7 @@
 	import { interpolate } from '#lib/i18n/interpolate.js';
 	import { uiMode } from '#lib/mode.svelte.js';
 	import type { SourceTiming } from '#lib/pizzerias/pizzerias.js';
+	import { sameReminderRecipe } from '#lib/push/stored.js';
 	import type { FormState } from '#lib/state.svelte.js';
 	import { stepDetailText, stepTitle } from '#lib/stepCopy.js';
 	import { scheduleVerbosity } from '#lib/verbosity.svelte.js';
@@ -22,6 +23,7 @@
 	import MastheadMenu from './MastheadMenu.svelte';
 	import ModeBadge from './ModeBadge.svelte';
 	import RemindersDialog, { type RemindersState } from './RemindersDialog.svelte';
+	import SaltAdjustmentNote from './SaltAdjustmentNote.svelte';
 	import SaveRecipeDialog from './SaveRecipeDialog.svelte';
 	import ScheduleTable from './ScheduleTable.svelte';
 	import Warnings from './Warnings.svelte';
@@ -67,7 +69,9 @@
 	const fingerprint = $derived(encodeInputs(form.serializable()));
 	let reminders = $state<RemindersState>({ subscribed: false, fingerprint: null });
 	const remindersStale = $derived(
-		reminders.subscribed && reminders.fingerprint !== null && reminders.fingerprint !== fingerprint
+		reminders.subscribed &&
+			reminders.fingerprint !== null &&
+			!sameReminderRecipe(reminders.fingerprint, fingerprint)
 	);
 
 	function printPage() {
@@ -445,6 +449,11 @@
 						yeastPercent={form.schedule.yeastPercent}
 						flourW={form.flourW}
 					/>
+					{#if form.saltAdjustment}
+						<p class="text-ink mt-3 text-sm font-medium">
+							<SaltAdjustmentNote schedule={form.schedule} saltPercent={form.inputs.saltPercent} />
+						</p>
+					{/if}
 					<!-- The yeast warnings are about the number you weigh out ("measure
 					     carefully", "double-check the inputs"), so they belong with the
 					     weights. Visible in the simple view too, where the yeast field

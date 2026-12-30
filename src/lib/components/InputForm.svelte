@@ -13,6 +13,7 @@
 	import FlourSelect from './FlourSelect.svelte';
 	import FormField from './FormField.svelte';
 	import FermentWindowSlider from './FermentWindowSlider.svelte';
+	import SaltAdjustmentNote from './SaltAdjustmentNote.svelte';
 
 	// Every input in DoughInputs, in one dense surface. The ask flow asks five
 	// of these one screen at a time; this is the other door — a baker who
@@ -186,6 +187,30 @@
 				step={0.1}
 				bind:value={form.saltPercent}
 			/>
+
+			<div class="group col-span-full">
+				<label class="check-row min-h-6 cursor-pointer">
+					<input
+						id="field-saltAdjustment"
+						type="checkbox"
+						class="check-box shrink-0"
+						bind:checked={form.saltAdjustment}
+						aria-describedby="salt-adjustment-description"
+					/>
+					{t.form.saltAdjustment_toggle}
+				</label>
+				<div id="salt-adjustment-description" class="ml-6">
+					<FieldHelp text={t.form.saltAdjustment_help} />
+					<p
+						role="status"
+						class={form.saltAdjustment ? 'text-ink mt-1 text-sm font-medium' : 'sr-only'}
+					>
+						{#if form.saltAdjustment}
+							<SaltAdjustmentNote schedule={form.schedule} saltPercent={form.inputs.saltPercent} />
+						{/if}
+					</p>
+				</div>
+			</div>
 
 			<FormField
 				label={t.form.oil}

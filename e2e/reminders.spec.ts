@@ -3,6 +3,10 @@ import { openAdjust, openMenu, openRecipe, resetDevice, sheetField } from './hel
 
 const RECIPE =
 	'v=7&n=6&b=280&h=70&s=3&y=f&t=22&ft=4&fw=265&r=2026-09-05T17%3A00%3A00.000Z&sa=2026-09-04T09%3A00%3A00.000Z';
+// The saved fingerprint uses the encoder's key order, with only the version varying.
+const DIRECT =
+	'r=2026-09-05T19%3A00%3A00.000Z&sa=2026-09-05T09%3A45%3A00.000Z&n=6&b=280&h=70&s=2&y=f&t=22&ft=4';
+const STALE = 'The reminders on this device are for an earlier version of this plan.';
 
 const SERVICE = 'https://kneadtime.k8s.wlkr.ch';
 const ENDPOINT = 'https://web.push.apple.com/fake-endpoint';
@@ -69,8 +73,9 @@ async function fakeService(page: Page, putStatus = 200) {
  * Notification that says yes: headless Chromium answers `denied` whatever the
  * context was granted, because it has nowhere to show one.
  */
-async function fakePushManager(page: Page) {
-	await page.addInitScript((endpoint: string) => {
+async function openPlan(page: Page, recipe = RECIPE, { remindersFor = '' } = {}) {
+	const device = { endpoint: ENDPOINT, remindersFor };
+	await page.addInitScript(({ endpoint, remindersFor }) => {
 		Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
 		Notification.requestPermission = async () => 'granted';
 		const state: { sub: PushSubscription | null; options: unknown } = { sub: null, options: null };
@@ -86,6 +91,12 @@ async function fakePushManager(page: Page) {
 					return true;
 				}
 			}) as unknown as PushSubscription;
+		// The dialog checks the subscription on mount. Seeding it after navigation
+		// raced that check in CI: the pending null result erased the old recipe.
+		if (remindersFor) {
+			state.sub = fake();
+			localStorage.setItem('kneadtime:reminders', remindersFor);
+		}
 		PushManager.prototype.subscribe = async function (options) {
 			state.options = options;
 			state.sub = fake();
@@ -93,7 +104,8 @@ async function fakePushManager(page: Page) {
 		};
 		PushManager.prototype.getSubscription = async () => state.sub;
 		(window as unknown as { __push: typeof state }).__push = state;
-	}, ENDPOINT);
+	}, device);
+	await openRecipe(page, recipe);
 }
 
 async function openDialog(page: Page) {
@@ -110,15 +122,11 @@ function status(page: Page) {
 	return page.locator('dialog[open] p[role="status"]');
 }
 
-test.beforeEach(async ({ page }) => {
-	await fakePushManager(page);
-});
-
 test('one tap asks permission, subscribes and hands the schedule over — and nothing before it', async ({
 	page
 }) => {
 	const seen = await fakeService(page);
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	const dialog = await openDialog(page);
 	// Six hands-on steps in a cold no-pre-ferment plan: prep, mix, into the
 	// fridge, divide, out of the fridge, bake. Autolyse and the room bulk start
@@ -172,15 +180,13 @@ test('one tap asks permission, subscribes and hands the schedule over — and no
 
 test('editing the plan flags the reminders as stale until they are updated', async ({ page }) => {
 	const seen = await fakeService(page);
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	const dialog = await openDialog(page);
 	await dialog.getByRole('button', { name: 'Set reminders' }).click();
 	await expect(status(page)).toContainText('Reminders set');
 	await dialog.getByRole('button', { name: 'Close' }).click();
 
-	const notice = page.getByText(
-		'The reminders on this device are for an earlier version of this plan.'
-	);
+	const notice = page.getByText(STALE);
 	await expect(notice).toHaveCount(0);
 
 	await openAdjust(page);
@@ -202,11 +208,62 @@ test('editing the plan flags the reminders as stale until they are updated', asy
 	]);
 });
 
+for (const version of [7, 8]) {
+	test(`v${version} reminders warn about a new yeast dose only after opting in`, async ({
+		page
+	}) => {
+		// Comparing the whole query made a version bump alone look like an edit.
+		// Keep v8's no-fridge choice in its original position in the fingerprint.
+		const seen = await fakeService(page);
+		const previous = `v=${version}&${DIRECT}${version === 8 ? '&nf=1' : ''}`;
+		await openPlan(page, previous, { remindersFor: previous });
+		await expect
+			.poll(() => new URL(page.url()).search.slice(1))
+			.toBe(previous.replace(`v=${version}`, 'v=9'));
+		const dialog = await openDialog(page);
+		await expect(dialog.getByRole('button', { name: 'Update reminders' })).toBeVisible();
+		expect(await page.evaluate(() => localStorage.getItem('kneadtime:reminders'))).toBe(previous);
+		await dialog.getByRole('button', { name: 'Close' }).click();
+		const notice = page.getByText(STALE);
+		await expect(notice).toHaveCount(0);
+
+		const form = await openAdjust(page);
+		await form.getByRole('checkbox', { name: /Adjust yeast for salt/ }).check();
+		await page.keyboard.press('Escape');
+		await expect(notice).toBeVisible();
+		expect(seen).toEqual([]);
+		await page.getByRole('button', { name: 'Update reminders' }).click();
+		await dialog.getByRole('button', { name: 'Update reminders' }).click();
+		await expect(status(page)).toContainText('Reminders set');
+		await expect(notice).toHaveCount(0);
+		expect(seen.map((request) => request.method)).toEqual(['PUT']);
+		const put = seen[0].body as { reminders: { uid: string; body: string }[] };
+		expect(put.reminders.find((r) => r.uid === 'mix')?.body).toContain('1.84 g Fresh yeast');
+	});
+}
+
+test('an adjusted link warns about the previous yeast dose before opening the reminder dialog', async ({
+	page
+}) => {
+	// Opening the dialog checks the subscription again and could mask a lost
+	// fingerprint on the first check. A returning baker must see the warning on load.
+	const seen = await fakeService(page);
+	await openPlan(page, `v=9&${DIRECT}&sm=1`, { remindersFor: `v=8&${DIRECT}` });
+	const notice = page.getByText(STALE);
+	await expect(notice).toBeVisible();
+	const form = await openAdjust(page);
+	await form.getByRole('checkbox', { name: /Adjust yeast for salt/ }).uncheck();
+	await page.keyboard.press('Escape');
+	await expect(form).toBeHidden();
+	await expect(notice).toHaveCount(0);
+	expect(seen).toEqual([]);
+});
+
 test('turning reminders off forgets the device on the service and in the browser', async ({
 	page
 }) => {
 	const seen = await fakeService(page);
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	const dialog = await openDialog(page);
 	await dialog.getByRole('button', { name: 'Set reminders' }).click();
 	await expect(status(page)).toContainText('Reminders set');
@@ -228,7 +285,7 @@ test('turning reminders off forgets the device on the service and in the browser
 
 test('a subscription the browser dropped is reported, not pretended', async ({ page }) => {
 	await fakeService(page);
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	const dialog = await openDialog(page);
 	await dialog.getByRole('button', { name: 'Set reminders' }).click();
 	await expect(status(page)).toContainText('Reminders set');
@@ -246,7 +303,7 @@ test('a subscription the browser dropped is reported, not pretended', async ({ p
 
 test('a refusal from the service names its reason through the locale', async ({ page }) => {
 	await fakeService(page, 410);
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	const dialog = await openDialog(page);
 	await dialog.getByRole('button', { name: 'Set reminders' }).click();
 	await expect(status(page)).toHaveText(
@@ -261,7 +318,7 @@ test('a refusal from the service names its reason through the locale', async ({ 
 
 test('the menu item waits for a plan that is feasible', async ({ page }) => {
 	// A zero-length window: nothing to remind anyone of.
-	await openRecipe(
+	await openPlan(
 		page,
 		'v=7&n=6&b=280&h=70&s=3&y=f&t=22&ft=4&fw=265&r=2026-09-05T17%3A00%3A00.000Z&sa=2026-09-05T17%3A00%3A00.000Z'
 	);
@@ -273,7 +330,7 @@ test('the schedule wears a "Remind me" plaque that opens the same dialog', async
 	// The menu item was the only way in, one press behind a summary on the far
 	// side of the page from the steps it acts on. The plaque sits on the
 	// schedule's own band, the way "Round numbers" sits on the ticket's.
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	const schedule = page.locator('section.card-loud').filter({ hasText: 'Schedule' });
 	const plaque = schedule.locator('.card-header').getByRole('button', { name: 'Remind me' });
 	await expect(plaque).toBeEnabled();
@@ -286,7 +343,7 @@ test('the schedule wears a "Remind me" plaque that opens the same dialog', async
 });
 
 test('the schedule plaque waits for a feasible plan like the menu item', async ({ page }) => {
-	await openRecipe(
+	await openPlan(
 		page,
 		'v=7&n=6&b=280&h=70&s=3&y=f&t=22&ft=4&fw=265&r=2026-09-05T17%3A00%3A00.000Z&sa=2026-09-05T17%3A00%3A00.000Z'
 	);
@@ -301,7 +358,7 @@ test('a device reset drops the schedule on the service and unsubscribes the brow
 	page
 }) => {
 	const seen = await fakeService(page);
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	const dialog = await openDialog(page);
 	await dialog.getByRole('button', { name: 'Set reminders' }).click();
 	await expect(status(page)).toContainText('Reminders set');
@@ -322,7 +379,7 @@ test('a device reset drops the schedule on the service and unsubscribes the brow
 
 test('a device reset on a device without reminders makes no request at all', async ({ page }) => {
 	const seen = await fakeService(page);
-	await openRecipe(page, RECIPE);
+	await openPlan(page);
 	await resetDevice(page);
 	expect(seen).toEqual([]);
 });

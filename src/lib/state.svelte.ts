@@ -22,6 +22,7 @@ export class FormState {
 	ballWeight: number = $state(RECIPE_DEFAULTS.ballWeight);
 	hydration: number = $state(RECIPE_DEFAULTS.hydration);
 	saltPercent: number = $state(RECIPE_DEFAULTS.saltPercent);
+	saltAdjustment: boolean = $state(RECIPE_DEFAULTS.saltAdjustment);
 	oilPercent: number = $state(RECIPE_DEFAULTS.oilPercent);
 	sugarPercent: number = $state(RECIPE_DEFAULTS.sugarPercent);
 	yeastType: YeastType = $state(RECIPE_DEFAULTS.yeastType);
@@ -97,6 +98,7 @@ export class FormState {
 		ballWeight: clampInput('ballWeight', this.ballWeight),
 		hydration: clampInput('hydration', this.hydration),
 		saltPercent: clampInput('saltPercent', this.saltPercent),
+		saltAdjustment: this.saltAdjustment,
 		oilPercent: clampInput('oilPercent', this.oilPercent),
 		sugarPercent: clampInput('sugarPercent', this.sugarPercent),
 		yeastType: this.yeastType,
@@ -265,6 +267,7 @@ export class FormState {
 		if (partial.ballWeight !== undefined) this.ballWeight = partial.ballWeight;
 		if (partial.hydration !== undefined) this.hydration = partial.hydration;
 		if (partial.saltPercent !== undefined) this.saltPercent = partial.saltPercent;
+		if (partial.saltAdjustment !== undefined) this.saltAdjustment = partial.saltAdjustment;
 		if (partial.oilPercent !== undefined) this.oilPercent = partial.oilPercent;
 		if (partial.sugarPercent !== undefined) this.sugarPercent = partial.sugarPercent;
 		if (partial.yeastType !== undefined) this.yeastType = partial.yeastType;

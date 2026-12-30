@@ -206,6 +206,9 @@ function matchesRecipe(a: Partial<SerializableInputs>, b: DoughInputs): boolean 
 	if (a.ballWeight !== b.ballWeight) return false;
 	if (a.hydration !== b.hydration) return false;
 	if (a.saltPercent !== b.saltPercent) return false;
+	// Moving the bake can change whether the adjustment applies. The choice
+	// belongs to the recipe and stays the same across those date changes.
+	if (a.saltAdjustment !== b.saltAdjustment) return false;
 	// Pre-v=3 share URLs omit oil/sugar; the parser leaves them undefined, the
 	// form supplies 0. Treat unset === 0 so legacy entries keep matching.
 	if ((a.oilPercent ?? 0) !== b.oilPercent) return false;

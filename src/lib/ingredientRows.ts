@@ -1,6 +1,6 @@
 import { ingredientTotals } from './dough/bakers';
 import type { Ingredients, YeastType } from './dough/types';
-import { formatGrams, formatPercent } from './format';
+import { formatGrams, formatPercent, formatYeastGrams } from './format';
 import type { Locale, Messages } from './i18n/messages';
 import { flourIngredientName, yeastIngredientName } from './stepCopy';
 
@@ -50,10 +50,14 @@ export function ingredientSections(
 ): IngredientSection[] {
 	const i = msgs.ingredients;
 	const flour = flourIngredientName(flourW, msgs);
-	const yeast = yeastIngredientName(yeastType, msgs);
-	const row = (label: string, grams: number, hint?: string): IngredientRow => ({
+	const row = (label: string, grams: number): IngredientRow => ({
 		label,
-		amount: formatGrams(grams, locale),
+		amount: formatGrams(grams, locale)
+	});
+	const yeastHint = formatPercent(yeastPercent, locale);
+	const yeastRow = (grams: number, hint?: string): IngredientRow => ({
+		label: yeastIngredientName(yeastType, msgs),
+		amount: formatYeastGrams(grams, yeastType, locale),
 		...(hint === undefined ? {} : { hint })
 	});
 
@@ -76,7 +80,7 @@ export function ingredientSections(
 					row(i.water, ingredients.water),
 					row(i.salt, ingredients.salt),
 					...extras,
-					row(yeast, ingredients.yeast, formatPercent(yeastPercent, locale))
+					yeastRow(ingredients.yeast, yeastHint)
 				],
 				total: totalRow
 			}
@@ -89,7 +93,7 @@ export function ingredientSections(
 			key: pf.type,
 			heading: pf.type === 'biga' ? i.preFerment_heading_biga : i.preFerment_heading_poolish,
 			help: i.preFerment_help,
-			rows: [row(flour, pf.flour), row(i.water, pf.water), row(yeast, pf.yeast)],
+			rows: [row(flour, pf.flour), row(i.water, pf.water), yeastRow(pf.yeast)],
 			total: null
 		})),
 		{
@@ -118,7 +122,7 @@ export function ingredientSections(
 				row(i.water, totals.water),
 				row(i.salt, totals.salt),
 				...extras,
-				row(yeast, totals.yeast, formatPercent(yeastPercent, locale))
+				yeastRow(totals.yeast, yeastHint)
 			],
 			total: totalRow
 		}

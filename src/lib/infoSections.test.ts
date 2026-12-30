@@ -11,6 +11,10 @@ import {
 	prefermentRefHours,
 	Q10,
 	REF_TEMP_C,
+	SALT_ADJUSTMENT_MAX,
+	SALT_ADJUSTMENT_MIN,
+	SALT_COEFFICIENT,
+	SALT_REFERENCE,
 	TARGET_FDT_C,
 	TARGET_UNITS_FRESH,
 	temperatureFactor,
@@ -96,6 +100,7 @@ describe('the formulas the panel prints', () => {
 		expect(formulas).toEqual([
 			'f(T) = 2^((T − 22) / 10)',
 			'yeast% = target / Σ (w · hours · f(T))',
+			'R = (H + 5 · S) / (H + 5 · 3)',
 			'T = preFermentTempC ?? roomTempC',
 			'wallHours = refHours / f(T),  8 ≤ wallHours ≤ 24',
 			'water = 3·23 − 2·room − friction',
@@ -109,8 +114,9 @@ describe('the formulas the panel prints', () => {
 	// Every numeric literal that appears inside a printed formula, held against
 	// the constant it stands for. The full enumeration: 2 and 22 (Q10 and its
 	// reference temperature) plus the 10 °C interval that gives Q10 its name;
-	// 8 and 24 (the pre-ferment wall-clock clamp); 3 and 23 (the
-	// desired-dough-temperature rule's three-way average and its target) and
+	// 5 and 3 (salt coefficient and reference); 8 and 24 (the pre-ferment
+	// wall-clock clamp); 3 and 23 (the desired-dough-temperature rule's
+	// three-way average and its target) and
 	// the 2 that folds flour-at-room-temperature into it; and 100, the
 	// baker's-percentage base, in all three mass-balance lines. Everything else
 	// in a formula is a name. The prose beside them carries many more numbers,
@@ -123,6 +129,19 @@ describe('the formulas the panel prints', () => {
 			// as a literal: one interval above the reference, the factor is the base.
 			expect(temperatureFactor(REF_TEMP_C)).toBe(1);
 			expect(temperatureFactor(REF_TEMP_C + 10)).toBe(Q10);
+		});
+
+		it('salt adjustment: the concentration term, reference and limits', () => {
+			expect(formulaOf('info_salt_title')).toBe(
+				`R = (H + ${SALT_COEFFICIENT} · S) / (H + ${SALT_COEFFICIENT} · ${SALT_REFERENCE})`
+			);
+			expect(SALT_REFERENCE).toBe(RECIPE_DEFAULTS.saltPercent);
+			const band = new RegExp(
+				`${SALT_ADJUSTMENT_MIN}\\D+${String(SALT_ADJUSTMENT_MAX).replace('.', '[.,]')}\\s*%`
+			);
+			for (const locale of LOCALES) {
+				expect(MESSAGES[locale].form.info_salt_body, locale).toMatch(band);
+			}
 		});
 
 		it('pre-ferment wall clock: the clamp band', () => {
@@ -180,6 +199,18 @@ describe('the formulas the panel prints', () => {
 				f: temperatureFactor
 			});
 			expect(printed).toBeCloseTo(yeastPercentForPhases('fresh', [phase]), 12);
+		});
+
+		it('R is the ratio of the adjusted to the original yeast percentage', () => {
+			for (const H of [55, 70, 85]) {
+				for (const S of [2, 2.5, 3, 3.5]) {
+					const inputs = defaultInputs({ hydration: H, saltPercent: S });
+					const base = computeSchedule(inputs);
+					const adjusted = computeSchedule({ ...inputs, saltAdjustment: true });
+					const R = evaluate(formulaOf('info_salt_title'), { H, S });
+					expect(adjusted.yeastPercent / base.yeastPercent).toBeCloseTo(R, 12);
+				}
+			}
 		});
 
 		it('wallHours runs at the pre-ferment temperature, falling back to the room', () => {
