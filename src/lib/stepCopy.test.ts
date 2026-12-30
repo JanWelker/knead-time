@@ -352,7 +352,7 @@ describe('stepIngredients — weighed amounts', () => {
 });
 
 describe('weights in the language the step is read in', () => {
-	// Ordinary recipes must be comparable with the salt trial. Use enough
+	// The yeast dose must be comparable with salt adjustment on or off. Use enough
 	// dough for the dry yeast to land above 1 g too, where tenths hid changes.
 	it.each([
 		{ yeastType: 'fresh', pizzaCount: 6, autolyse: true, expected: '1,95 g' },

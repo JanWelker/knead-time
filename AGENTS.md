@@ -20,7 +20,7 @@ Start with the [development guide](docs/development.md) for setup and commands. 
   - **Patch**: fixes, docs, refactors, internal tweaks.
   - **Minor**: new user-facing features, backwards-compatible (new input, new locale, new UI).
   - **Major**: user contract breaks — default change that surprises returning users, or an old share-link no longer reproduces the same recipe.
-- **The major version is pinned to the URL schema version** (`CURRENT_VERSION` in `urlState.ts`): app 9.x stamps `v=9`. The schema version is the piece of the app users carry around in bookmarks, community rows and pizzeria rows, so "which Knead Time wrote this link" has to be answerable from the app version alone.
+- **The major version is pinned to the URL schema version** (`CURRENT_VERSION` in `urlState.ts`): app 10.x stamps `v=10`. The schema version is the piece of the app users carry around in bookmarks, community rows and pizzeria rows, so "which Knead Time wrote this link" has to be answerable from the app version alone.
   - A schema bump therefore **forces a major bump**, whether or not the change would have earned one on its own. Going the other way is free: a major bump for an unrelated contract break may raise the schema version with it, even when no key changed.
   - Pinned by a test in `urlState.test.ts` that reads `package.json` and compares against the `v` that `encodeInputs` stamps — the two drifted apart once already, silently, across a long feature branch.
 

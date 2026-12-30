@@ -75,7 +75,8 @@ const WINDOW_24H = {
 // The disciplinare's dough: direct (no pre-ferment), no autolyse rest (§2.1.3
 // goes straight from water, salt and yeast to the flour), no fat, no sugar,
 // 250 g balls, a spiral mixer, no flour stated (W is advisory and outside
-// §2.1.2–2.1.4).
+// §2.1.2–2.1.4). Keep the original unadjusted results for legacy links.
+// The Get nerdy comparison below uses the current salt setting.
 function avpnInputs(
 	corner: Corner,
 	window: { readyBy: Date; startAt: Date },
@@ -411,13 +412,26 @@ describe('the Get nerdy panel states these results in every locale', () => {
 	// number the model has stopped producing.
 	const dec = (x: number) => String(x).replace('.', '[.,]');
 
-	it('quotes the disciplinare’s figures and the app’s answers to them', () => {
-		const fresh = [18, 20].flatMap((t) =>
-			[DRIEST, WETTEST].map((c) => yeastPerLitre('fresh', c, t).gPerLitre)
+	// Salt now changes the dose even at the same hydration. Sampling only
+	// DRIEST and WETTEST (both 40 g salt) misses the high end of the range.
+	function freshRange(window: typeof WINDOW_12H) {
+		const grams = [AVPN.cabinetC.min, AVPN.cabinetC.max].flatMap((roomTempC) =>
+			CORNERS.map((corner) => {
+				const inputs = avpnInputs(corner, window, {
+					roomTempC,
+					noFridge: true,
+					saltAdjustment: RECIPE_DEFAULTS.saltAdjustment
+				});
+				const { yeast, water } = computeSchedule(inputs).ingredients;
+				return (yeast / water) * AVPN.waterG;
+			})
 		);
-		const lo = Math.floor(Math.min(...fresh) * 10) / 10;
-		const hi = Math.ceil(Math.max(...fresh) * 10) / 10;
-		expect([lo, hi]).toEqual([2.6, 3.4]);
+		return [Math.floor(Math.min(...grams) * 10) / 10, Math.ceil(Math.max(...grams) * 10) / 10];
+	}
+
+	it('quotes the disciplinare’s figures and the app’s answers to them', () => {
+		const [lo, hi] = freshRange(WINDOW_12H);
+		expect([lo, hi]).toEqual([2.5, 3.5]);
 
 		const starter = [18, 20].map(
 			(roomTempC) =>
@@ -428,11 +442,7 @@ describe('the Get nerdy panel states these results in every locale', () => {
 		const sdHi = Math.ceil(Math.max(...starter));
 		expect([sdLo, sdHi]).toEqual([16, 19]);
 
-		const counter = [18, 20].flatMap((t) =>
-			[DRIEST, WETTEST].map((c) => noFridgePerLitre(c, t).gPerLitre)
-		);
-		const nfLo = Math.floor(Math.min(...counter) * 10) / 10;
-		const nfHi = Math.ceil(Math.max(...counter) * 10) / 10;
+		const [nfLo, nfHi] = freshRange(WINDOW_24H);
 		expect([nfLo, nfHi]).toEqual([1.2, 1.7]);
 
 		const patterns = [

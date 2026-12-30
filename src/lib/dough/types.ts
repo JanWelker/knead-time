@@ -29,7 +29,7 @@ export interface DoughInputs {
 	ballWeight: number;
 	hydration: number;
 	saltPercent: number;
-	// Keep the opt-in when an edit temporarily takes the recipe out of scope.
+	// Keep the choice when an edit temporarily takes the recipe out of scope.
 	saltAdjustment: boolean;
 	// Optional baker's-percentage additions. 0 = absent. They expand pctSum
 	// like salt does: every gram of oil/sugar is a separately-weighed mass
@@ -129,7 +129,7 @@ export interface ComputedSchedule {
 	ingredients: Ingredients;
 	feasible: boolean;
 	yeastPercent: number;
-	/** Null when the experiment is off or doesn't apply to this schedule. */
+	/** Null when the adjustment is off or doesn't apply to this schedule. */
 	saltAdjustment: SaltAdjustment | null;
 	yeastType: YeastType;
 	// Pre-ferments actually used to build the schedule. May be empty even

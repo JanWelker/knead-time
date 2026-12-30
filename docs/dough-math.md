@@ -18,9 +18,9 @@ Every fermentation phase contributes to one equivalent-hours sum that solves for
 
 The model always solves in fresh-equivalent percent and converts to the carrier's mass at the end: fresh 1, instant ⅓, active-dry 0.4, sourdough 100. The AVPN disciplinare gives one dry yeast at 1:3; instant matches it, active dry keeps 1:2.5 on purpose. Sanity warnings about tiny or huge yeast amounts are judged in fresh-equivalent terms, so a sourdough recipe is not flagged for its raw percentage. The band is 0.05–1.5 % fresh-equivalent, and it is one constant pair (`YEAST_PCT_LOW` / `YEAST_PCT_HIGH` in `fermentation.ts`) read by both the warnings and the fit score's `yeast-extreme` factor, so the score never deducts where no warning shows.
 
-### Experimental salt adjustment
+### Salt adjustment
 
-The optional adjustment uses the salt term from [Calcolapizza's Japi formula](https://github.com/Rafbor42/RafCalc/blob/fc817d5fbc79828e55012ac42b956f6bb1b088da/README.md#L96-L109). The coefficient comes from another calculator and still needs comparison bakes. The experiment is off by default.
+Salt adjustment is on by default for new recipes since v10. The estimate uses the same salt term as v9, from [Calcolapizza's Japi formula](https://github.com/Rafbor42/RafCalc/blob/fc817d5fbc79828e55012ac42b956f6bb1b088da/README.md#L96-L109). The coefficient still needs comparison bakes.
 
 It applies to direct room-temperature dough with fresh, instant or active dry yeast and no oil or sugar. Any feasible window (at least 3 h from start to bake) qualifies, including 16 h or more with **no fridge** set. Biga and poolish take all the yeast before the salt goes in, so changing the dose would also change the unsalted pre-ferment. Cold fermentation and sourdough also keep the original calculation.
 
@@ -78,7 +78,9 @@ Flour strength W is **advisory only**. It is deformation energy, not absorption,
 
 `quality.ts` scores a recipe 0–100, rendered as 0–5 stars. 100 is the math's natural schedule with every input in the contemporary Neapolitan band. Two families of deductions: schedule imperfections the math could not avoid (a cold leg shortened by the night guard, a clamped pre-ferment, an infeasible window) and inputs outside the band (hydration 60–80 %, salt 2.2–3.75 % and ball weight 200–280 g (both the AVPN disciplinare's), room 14–30 °C, fridge 2–8 °C, solved yeast between 0.05 % and 1.5 %, and a window the flour tolerates). Rates are tuned so a single moderate deviation stays at five stars and only stacked problems drop below four.
 
-These bands are contemporary Neapolitan practice, not the AVPN disciplinare (2024), and they differ on purpose: the disciplinare's direct dough is 55.6–62.5 % hydration, 2.2–3.75 % salt, 0.1–3 g fresh yeast per litre of water, 200–280 g balls and 12–24 h at room temperature, while Knead Time also takes wetter doughs, pre-ferments and an autolyse, and goes to the fridge from a 16 h window on unless **no fridge** is set. With it, the disciplinare's 24 h counter dough solves to 1.2–1.7 g of fresh yeast per litre at 18–20 °C, inside its 0.1–3 g. An AVPN dough scores at most 4 points down and keeps five stars. `src/lib/dough/avpn.test.ts` runs the disciplinare's corners through the model and pins what comes out — a 12 h dough at 18–20 °C solves to 2.6–3.4 g of fresh yeast per litre, the 18 °C end just over the 3 g ceiling — and the Get nerdy panel says the same (issue #422).
+These bands are contemporary Neapolitan practice, not the AVPN disciplinare (2024), and they differ on purpose: the disciplinare's direct dough is 55.6–62.5 % hydration, 2.2–3.75 % salt, 0.1–3 g fresh yeast per litre of water, 200–280 g balls and 12–24 h at room temperature, while Knead Time also takes wetter doughs, pre-ferments and an autolyse, and goes to the fridge from a 16 h window on unless **no fridge** is set. An AVPN dough scores at most 4 points down and keeps five stars.
+
+The AVPN comparison in `src/lib/dough/avpn.test.ts` uses a direct dough without autolyse. At 18–20 °C with salt adjustment on, a 24 h counter dough needs an estimated 1.2–1.7 g of fresh yeast per litre of water, inside the AVPN range. A 12 h dough comes to 2.5–3.5 g per litre, so some recipes exceed the 3 g ceiling. The tests check these ranges in all five translations of **Get nerdy** and keep the original 2.6–3.4 g range pinned for 12 h recipes with the adjustment off (issue #422).
 
 ## Round numbers
 

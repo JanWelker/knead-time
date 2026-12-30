@@ -180,7 +180,7 @@ export function formatGrams(value: number, locale: Locale = 'en'): string {
 }
 
 // At 2.5% salt, rounding to tenths can make both 1.946 g and 1.888 g read
-// 1.9 g. Show the same precision with the salt trial on or off.
+// 1.9 g. Show the same precision with the salt adjustment on or off.
 export function formatYeastGrams(value: number, type: YeastType, locale: Locale): string {
 	if (type !== 'sourdough' && value < 10) return gramsFormatter(locale)[2].format(value);
 	return formatGrams(value, locale);

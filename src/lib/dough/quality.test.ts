@@ -395,7 +395,7 @@ describe('recipeFitScore — recipe-input KPI deviations', () => {
 	);
 
 	it('scores the salt actually weighed when the yeast estimate reaches its limit', () => {
-		// The experiment stops at 3.5%, while the AVPN salt band ends at 3.75%.
+		// The adjustment stops at 3.5%, while the AVPN salt band ends at 3.75%.
 		const i = inputs({ saltPercent: 4, saltAdjustment: true });
 		const s = computeSchedule(i);
 		expect(s.saltAdjustment?.saltPercent).toBe(3.5);
@@ -440,13 +440,15 @@ describe('recipeFitScore — recipe-input KPI deviations', () => {
 			roomTempC: 15,
 			saltPercent: 3.5
 		});
-		const trial = { ...i, saltAdjustment: true };
+		const adjustedInputs = { ...i, saltAdjustment: true };
 		const original = computeSchedule(i);
-		const adjusted = computeSchedule(trial);
+		const adjusted = computeSchedule(adjustedInputs);
 		expect(original.warnings).not.toContain('yeast-large');
 		expect(adjusted.warnings).toContain('yeast-large');
 		expect(factorKinds(recipeFitScore(original, i).factors)).not.toContain('yeast-extreme');
-		expect(factorKinds(recipeFitScore(adjusted, trial).factors)).toContain('yeast-extreme');
+		expect(factorKinds(recipeFitScore(adjusted, adjustedInputs).factors)).toContain(
+			'yeast-extreme'
+		);
 	});
 
 	it('also flags the symmetric low-yeast case via a synthetic schedule', () => {

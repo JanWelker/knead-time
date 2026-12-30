@@ -1077,19 +1077,19 @@ describe('salt adjustment keeps the bake time fixed', () => {
 	])('six 280 g balls at $salt% salt use $grams g fresh yeast', ({ salt, percent, grams }) => {
 		const inputs = { ...direct, saltPercent: salt };
 		const original = computeSchedule({ ...inputs, saltAdjustment: false });
-		const trial = computeSchedule(inputs);
+		const adjusted = computeSchedule(inputs);
 		expect(original.yeastPercent).toBe(0.2);
-		expect(trial.yeastPercent).toBeCloseTo(percent, 12);
-		expect(trial.ingredients.yeast).toBeCloseTo(grams, 9);
-		expect(trial.saltAdjustment?.saltPercent).toBe(salt);
-		expect(trial.steps).toEqual(original.steps);
+		expect(adjusted.yeastPercent).toBeCloseTo(percent, 12);
+		expect(adjusted.ingredients.yeast).toBeCloseTo(grams, 9);
+		expect(adjusted.saltAdjustment?.saltPercent).toBe(salt);
+		expect(adjusted.steps).toEqual(original.steps);
 	});
 
 	it.each([50, 65, 70, 90])('3%% salt preserves every weight at %i%% hydration', (hydration) => {
 		const inputs = { ...direct, hydration };
-		const trial = computeSchedule(inputs);
-		expect(trial.saltAdjustment?.factor).toBe(1);
-		expect(trial.ingredients).toEqual(
+		const adjusted = computeSchedule(inputs);
+		expect(adjusted.saltAdjustment?.factor).toBe(1);
+		expect(adjusted.ingredients).toEqual(
 			computeSchedule({ ...inputs, saltAdjustment: false }).ingredients
 		);
 	});
@@ -1100,10 +1100,12 @@ describe('salt adjustment keeps the bake time fixed', () => {
 		{ salt: 3.51, edge: 3.5 },
 		{ salt: 5, edge: 3.5 }
 	])('at $salt% only the yeast estimate stops at $edge%', ({ salt, edge }) => {
-		const trial = computeSchedule({ ...direct, saltPercent: salt });
-		expect(trial.yeastPercent).toBe(computeSchedule({ ...direct, saltPercent: edge }).yeastPercent);
-		expect(trial.saltAdjustment?.saltPercent).toBe(edge);
-		expect(trial.ingredients.salt / trial.ingredients.flour).toBeCloseTo(salt / 100, 12);
+		const adjusted = computeSchedule({ ...direct, saltPercent: salt });
+		expect(adjusted.yeastPercent).toBe(
+			computeSchedule({ ...direct, saltPercent: edge }).yeastPercent
+		);
+		expect(adjusted.saltAdjustment?.saltPercent).toBe(edge);
+		expect(adjusted.ingredients.salt / adjusted.ingredients.flour).toBeCloseTo(salt / 100, 12);
 	});
 
 	it('adjusts a 24-hour no-fridge dough using its entire room-temperature ferment', () => {
@@ -1114,10 +1116,10 @@ describe('salt adjustment keeps the bake time fixed', () => {
 			noFridge: true,
 			saltPercent: 2
 		};
-		const trial = computeSchedule(inputs);
-		expect(trial.mode).toBe('room');
-		expect(trial.yeastPercent).toBeCloseTo((1.6 / 22.75) * (80 / 85), 12);
-		expect(trial.steps).toEqual(computeSchedule({ ...inputs, saltAdjustment: false }).steps);
+		const adjusted = computeSchedule(inputs);
+		expect(adjusted.mode).toBe('room');
+		expect(adjusted.yeastPercent).toBeCloseTo((1.6 / 22.75) * (80 / 85), 12);
+		expect(adjusted.steps).toEqual(computeSchedule({ ...inputs, saltAdjustment: false }).steps);
 	});
 
 	it.each([

@@ -1,18 +1,24 @@
 # Feature tour
 
-What Knead Time does, by feature and by the version that brought it. The major version tracks the share-link schema, so a link stamped `v=9` was written by a 9.x app; every older link still reproduces its recipe, gram for gram.
+What Knead Time does, by feature and by the version that brought it. The major version tracks the share-link schema, so a link stamped `v=10` was written by a 10.x app; every older link still reproduces its recipe, gram for gram.
 
-## Adjust yeast for salt (v9)
+## Adjust yeast for salt by default (v10)
 
-In **Edit recipe → All options → Dough**, check **Adjust yeast for salt (experimental)** under the salt field. Less salt can speed up the rise, so the calculator suggests less yeast below 3 % salt and more above it. At 3 % the dose stays the same. Every step keeps its time.
+**Adjust yeast for salt** is on by default for new recipes. Switch it off under **Edit recipe → All options → Dough**. Less salt can speed up the rise, so the calculator suggests less yeast below 3 % salt and more above it. At 3 % the dose stays the same. Every step keeps its time.
 
 Use fresh, instant or active dry yeast, with no biga, poolish, oil or sugar. Allow at least 3 hours from start to bake, all at room temperature. For windows of 16 hours or more, select **Keep it out of the fridge (AVPN)**. If the recipe no longer meets these conditions, the adjustment pauses and resumes when it qualifies again.
 
 Outside 2–3.5 % salt, the yeast estimate uses the nearest limit. The ingredient list keeps your chosen salt percentage, and the star rating still judges it against the AVPN range of 2.2–3.75 %.
 
-The adjustment is **off by default**. Saved recipes and links carry `sm=1` only when you turn it on, even if it later pauses. Unversioned links and versions 1–8 keep the original calculation. With or without the adjustment, Knead Time now shows fresh and dry yeast amounts under 10 g to the nearest 0.01 g, including on the print sheet, in calendar events and in step reminders.
+The plan and print sheet show a note only when salt changes the yeast dose. The recipe editor explains when the adjustment pauses or reaches a limit. See [the formula and a six-pizza example](dough-math.md#salt-adjustment).
 
-See [the formula and a six-pizza example](dough-math.md#experimental-salt-adjustment).
+Saved recipes, your last recipe and older links keep their setting, even when you share them again. New links include `sm=1` for on or `sm=0` for off so a device still running v9 reads the same dose. Upgrading alone won’t prompt you to update step reminders.
+
+## Adjust yeast for salt (v9)
+
+Version 9 introduced the adjustment as an opt-in. Only v9 links with a single `sm=1` enabled it. Unversioned links and versions 1–8 keep it off.
+
+With or without the adjustment, v9 also introduced finer weights for fresh and dry yeast. Amounts under 10 g appear to the nearest 0.01 g, including on the print sheet, in calendar events and in step reminders.
 
 ## Reset this device, keeping the recipe book (v8.6)
 
@@ -40,7 +46,7 @@ The star rating now judges salt and ball weight against the AVPN disciplinare in
 
 ## No fridge, for the AVPN dough (v8)
 
-**Keep it out of the fridge (AVPN)**, at the head of the proof group in the recipe sheet, keeps the whole ferment on the counter whatever the window ([issue #422](https://github.com/JanWelker/knead-time/issues/422)). Without it a window of 16 h or more still goes to the fridge. The AVPN disciplinare ferments its dough 12–24 h at room temperature or in an 18–20 °C cabinet and never mentions a fridge, so before this a 24 h AVPN dough could only be planned as a cold one. With it, that dough solves to 1.2–1.7 g of fresh yeast per litre at 18–20 °C, inside the disciplinare's 0.1–3 g. The fridge temperature and the cold ball proof leave the sheet while it is on, and the flour is judged on its room band.
+**Keep it out of the fridge (AVPN)**, at the head of the proof group in the recipe sheet, keeps the whole ferment on the counter whatever the window ([issue #422](https://github.com/JanWelker/knead-time/issues/422)). Without it a window of 16 h or more still goes to the fridge. The AVPN disciplinare ferments its dough 12–24 h at room temperature or in an 18–20 °C cabinet and never mentions a fridge, so before this a 24 h AVPN dough could only be planned as a cold one. With the v8 calculation (no salt adjustment), that counter dough takes 1.2–1.7 g of fresh yeast per litre at 18–20 °C, inside the disciplinare's 0.1–3 g. The fridge temperature and the cold ball proof leave the sheet while it is on, and the flour is judged on its room band.
 
 It travels in share links as `nf=1`, which is why the major version moved: a 7.x app would ignore it and plan the fridge. Every older link reproduces its recipe unchanged. The Community rack's AVPN row now uses it, at 18 h, the middle of the disciplinare's range.
 
@@ -107,7 +113,7 @@ The mix step says how each held-back ingredient goes onto the rested dough: fres
 - **Ingredients**: a deli ticket in grams, split into pre-dough, main dough and totals when a pre-ferment is in play, with the flour row named after the bag you chose.
 - **Calendar**: one `.ics` event per step, with the same ingredient list and method as the screen, so a re-export of the same bake updates rather than duplicates.
 - **Print / Save as PDF**: a dedicated sheet that fits one page on A4 or Letter, reads on a black-and-white printer, and carries a QR code back to the recipe.
-- **Share link**: the whole recipe in a compact query string. Every version only ever adds keys, so old links keep resolving.
+- **Share link**: the whole recipe in a compact query string. The version tells Knead Time which defaults to use for older links.
 - **Reminders**: a push notification for every hands-on step, sent by the reminder service on an explicit tap. How and what in [reminders.md](reminders.md).
 
 ## Privacy and performance

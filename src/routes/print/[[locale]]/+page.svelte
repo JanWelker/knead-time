@@ -371,7 +371,7 @@
 					</section>
 				{/each}
 			</div>
-			{#if schedule.saltAdjustment}
+			{#if schedule.saltAdjustment && schedule.saltAdjustment.factor !== 1}
 				<p><SaltAdjustmentNote {schedule} saltPercent={inputs.saltPercent} /></p>
 			{/if}
 		</div>
